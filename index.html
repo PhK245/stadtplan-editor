@@ -22,6 +22,7 @@
     <button id="export-svg" type="button" title="Karte als SVG-Bild exportieren">SVG</button>
     <button id="export-png" type="button" title="Karte als PNG-Bild exportieren">PNG</button>
     <button id="export-pdf" type="button" title="Als PDF exportieren (Druckdialog: „Als PDF speichern")">PDF</button>
+    <button id="open-settings" type="button" title="Designeinstellungen">⚙ Einstellungen</button>
   </header>
 
   <div id="main">
@@ -66,7 +67,7 @@
         <h2>Ansicht</h2>
         <label class="checkbox"><input id="show-grid" type="checkbox"> Punkteraster</label>
         <label class="checkbox"><input id="show-labels" type="checkbox" checked> Namen anzeigen</label>
-        <label class="checkbox"><input id="show-auto-junctions" type="checkbox" checked> Kreuzungen automatisch</label>
+        <label class="checkbox"><input id="show-station-names" type="checkbox" checked> Stationsnamen</label>
         <label class="checkbox"><input id="show-stations" type="checkbox" checked> Bahnhöfe/Haltepunkte</label>
         <label class="checkbox"><input id="show-ubahn-stations" type="checkbox" checked> U-Bahnhöfe</label>
       </section>
@@ -77,6 +78,13 @@
         <button id="layer-add" type="button">Ebene hinzufügen …</button>
         <p class="hint-text">Doppelklick auf Namen: bearbeiten (auch Unterebenen,
           Symbol, Farbe). ▲▼ sortiert. 🔒 = feste Ebene.</p>
+      </section>
+
+      <section>
+        <h2>Knoten</h2>
+        <ul id="node-list"></ul>
+        <p class="hint-text">Kreuzungen sind unsichtbar und nur hier wählbar;
+          Kreisverkehre erscheinen als farbiger Ring.</p>
       </section>
 
       <section>
@@ -135,6 +143,23 @@
       <div class="modal-actions">
         <button id="lm-ok" type="button">OK</button>
         <button id="lm-cancel" type="button">Abbrechen</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="settings-backdrop" hidden>
+    <div id="settings-modal" role="dialog" aria-modal="true">
+      <h3>Einstellungen</h3>
+      <label>Schriftgröße Linien-Namen (px) <input id="st-label-size" type="number" min="6" max="24"></label>
+      <label>Schriftgröße Flächen-Namen (px) <input id="st-area-label-size" type="number" min="6" max="24"></label>
+      <label>Standard-Linientyp <select id="st-line-variant"></select></label>
+      <label>Standard-FlächenTyp <select id="st-area-variant"></select></label>
+      <label>Standard-Spuren <input id="st-lanes" type="number" min="1" max="12"></label>
+      <label>Standard-Gleise <input id="st-tracks" type="number" min="1" max="12"></label>
+      <label class="checkbox"><input id="st-show-labels" type="checkbox"> Namen standardmäßig anzeigen</label>
+      <div class="modal-actions">
+        <button id="st-ok" type="button">OK</button>
+        <button id="st-cancel" type="button">Abbrechen</button>
       </div>
     </div>
   </div>

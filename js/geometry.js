@@ -104,6 +104,20 @@
     return { x: cx / (6 * area), y: cy / (6 * area) };
   }
 
+  function polygonBounds(points) {
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const p of points) {
+      minX = Math.min(minX, p.x);
+      minY = Math.min(minY, p.y);
+      maxX = Math.max(maxX, p.x);
+      maxY = Math.max(maxY, p.y);
+    }
+    return { minX, minY, maxX, maxY };
+  }
+
   function orientLabelPoints(points) {
     if (points.length < 2) return points.slice();
     const first = points[0];
@@ -189,6 +203,7 @@
     segmentIntersection,
     pointInPolygon,
     polygonArea,
+    polygonBounds,
     polygonCentroid,
     orientLabelPoints,
     hitElement,

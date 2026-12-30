@@ -70,6 +70,18 @@
     return null;
   }
 
+  function withParents(ids, layers) {
+    const set = new Set(ids);
+    for (const id of ids) {
+      let cur = layers.find((l) => l.id === id);
+      while (cur && cur.parentId) {
+        set.add(cur.parentId);
+        cur = layers.find((l) => l.id === cur.parentId);
+      }
+    }
+    return Array.from(set);
+  }
+
   function normalizeProject(p) {
     if (!Array.isArray(p.layers)) p.layers = [];
     for (const def of DEFAULT_LAYERS) {
@@ -108,6 +120,7 @@
           return id;
         })
         .filter((id, idx, arr) => arr.indexOf(id) === idx);
+      el.layerIds = withParents(el.layerIds, p.layers);
       if (el.kind === 'line') {
         const n = el.points.length - 1;
         if (!Array.isArray(el.segments)) el.segments = [];
@@ -120,6 +133,9 @@
         if (!el.roundaboutVariant) el.roundaboutVariant = 'street';
       }
       if (el.kind === 'station' && !el.stationType) el.stationType = 'bahnhof';
+      if (el.kind === 'area' && el.variant === 'publicBuilding' && !el.buildingType) {
+        el.buildingType = 'sonstiges';
+      }
     }
     if (p.background && p.background.sizePercent === undefined) p.background.sizePercent = 100;
     if (!p.scale) p.scale = { calibrated: false, metersPerUnit: null };
@@ -222,6 +238,7 @@
     createProject,
     normalizeProject,
     defaultLayerFor,
+    withParents,
     importProject,
     exportProject,
     generateId,

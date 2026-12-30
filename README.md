@@ -2,7 +2,15 @@
 
 Offline-Webanwendung zum Erstellen und Bearbeiten von Stadt-, Dorf- und Gemeindeplänen.
 Läuft komplett lokal im Browser – ohne Internetverbindung und ohne Installation.
-Version wird oben links in der App angezeigt (aktuell v1.2.0).
+Version wird oben links in der App angezeigt (aktuell v1.3.0).
+
+## Einstellungen (⚙ oben)
+
+Zentral einstellbare Standards, lokal im Browser gespeichert:
+- Schriftgrößen für Linien- und Flächen-Namen
+- Standard-Linientyp und Standard-FlächenTyp für neue Elemente
+- Standard-Spuren und Standard-Gleise (für neue Abschnitte)
+- Namen standardmäßig anzeigen
 
 ## Ebenen-System
 
@@ -12,16 +20,17 @@ Version wird oben links in der App angezeigt (aktuell v1.2.0).
 - Umwelt → Wald, Park, Gewässer
 - Öffentliche Gebäude
 
-**Eigene Ebenen:** frei anlegbar, auch als Unterebenen (Dialog „Ebene hinzufügen …“),
+**Eigene Ebenen:** frei anlegbar, auch als untergeordnete Ebenen (Dialog „Ebene hinzufügen …“),
 mit Name, oberer Ebene, Farbe und Symbol. Im Menü unter „Eigene Ebenen“ getrennt.
 
 - Sortierung mit ▲▼ (Menü und Karten-Darstellung)
 - Symbole und Farben pro Ebene (Farben nur für die Menü-Übersicht)
-- Automatische Zuordnung nach Typ beim Zeichnen **und beim Ändern des Typs**
-  (feste Ebenen werden mitgezogen, eigene Zuordnungen bleiben)
-- Objekte können mehreren Ebenen gleichzeitig zugeordnet sein
+- Automatische Zuordnung nach Typ beim Zeichnen **und beim Ändern des Typs**;
+  untergeordnete Ebenen bringen ihre übergeordneten Ebenen automatisch mit (z. B. Autobahn + Straßen)
+- Objekte können mehreren Ebenen gleichzeitig zugeordnet sein;
+  Abwählen entfernt eine Ebene samt untergeordneter Ebenen
 - Ein Objekt ist sichtbar, wenn alle seine Ebenen sichtbar sind;
-  Ausblenden einer Ebene vererbt sich auf Unterebenen
+  Ausblenden einer Ebene vererbt sich auf untergeordnete Ebenen
 
 ## Linien und Breiten
 
@@ -30,31 +39,34 @@ gelb-orange mit Nummern-Schild), Autobahn (dunkelblau, dick, Schild),
 Straßenbahn, Eisenbahn (schwarz-weiß), U-Bahn, Bus, Fluss, andere Linie.
 
 **Pro Abschnitt editierbar** (Attribut-Menü, unten, standardmäßig eingeklappt,
-Ausklappbar; Abschnitte auch im geklappten Zustand per Checkbox für die
-Stapelbearbeitung auswählbar):
+ausklappbar; Abschnitte auch im geklappten Zustand per Checkbox für die
+Stapelbearbeitung auswählbar – ausgewählte Abschnitte sind hervorgehoben):
 - Tunnel (verblasst)
-- **Spuren** (Straßen, Standard 2): Breite = Spuren × Typ-Breite pro Spur
+- **Spuren** (Straßen, Standard einstellbar): Breite = Spuren × Typ-Breite pro Spur
 - **Gleise** (Eisenbahn/U-Bahn): Breite = 1,435 m (Normalspur) × Gleise + 2 m
 - Eigene **Breite in Metern** (leer = Standard)
-- Stapelwerkzeuge: Tunnel setzen/entfernen, Spuren/Gleise/Breite für alle
-  ausgewählten Abschnitte setzen
+- Stapelwerkzeuge für alle ausgewählten Abschnitte
 
 Nach der Kalibrierung werden alle Breiten in realen Metern dargestellt.
 
-## Knoten, Kreuzungen und Stationen
+## Knoten und Stationen
 
-- **Automatische Kreuzungserkennung**: graue Punkte an Linie-Schnittstellen;
-  anklicken wandelt sie in bearbeitbare Knoten um (Kreuzung/Kreisverkehr,
-  Schalter „Linien treffen sich wirklich“)
-- **Kreisverkehr** als Ring im Stil eines wählbaren Linientyps
+- **Kreuzungen sind unsichtbar** und werden nur über das **Knoten-Menü** (links)
+  ausgewählt und bearbeitet. **Kreisverkehre** erscheinen als farbiger Ring
+  (ohne weiße Fläche) im Stil eines wählbaren Linientyps.
 - **Bahnhöfe** (Werkzeug B): auf Schienen-Linien setzen, Typen Bahnhof,
   Haltepunkt, U-Bahnhof (blaues „U“); mit der Linie verbunden (folgen beim
-  Bewegen, verschiebbar entlang der Linie); global ein-/ausblendbar
+  Bewegen, verschiebbar entlang der Linie); global ein-/ausblendbar.
+  Stationen sind **benennbar**; Namensanzeige **lokal** (pro Station) und
+  **global** (Ansicht → Stationsnamen) schaltbar.
 
 ## Flächen und Messwerkzeug
 
 Typen: Park, **Wald (dunkelgrün)**, Gewässer, **Öffentliches Gebäude (orange)**,
-Platz, andere Fläche. Eigene Farbe pro Objekt (Linien und Flächen).
+Platz, andere Fläche. Öffentliche Gebäude haben **Typen mit Symbolen**
+(Rathaus 🏛️, Schule 🏫, Krankenhaus 🏥, Stadion 🏟️), die in der Fläche
+angezeigt werden. Eigene Farbe pro Objekt (Linien und Flächen).
+Flächen-Namen werden bei zu wenig Platz in die Form hineingezogen;
 Flächen schließen per Doppelklick/Enter **oder Klick auf den Startpunkt**.
 
 **Messen**: 2 Klicks = Distanz, ab 3 Klicks = **Flächeninhalt** (m²/km²);
@@ -63,10 +75,11 @@ Doppelklick/Enter beendet die Messung.
 ## Übrige Funktionen
 
 - Attribut-Menü rechts: Info-Block oben (Länge bzw. Flächeninhalt, eingefärbt
-  mit der festen Ebenentype), Abschnitte ganz unten
+  mit der Farbe der festen Ebene), Abschnitte ganz unten
+- **Neue Linien starten mit leerem Namen** (Verzweigungen übernehmen weiterhin
+  Typ, Name und Farbe der Ausgangslinie)
 - Undo/Redo (Strg+Z / Strg+Y), Punkteraster (passt sich dem Zoom an),
   Namen entlang der Linien in Leserrichtung, Flächen-Namen in der Mitte
-- Verzweigungen übernehmen Attribute der Ausgangslinie (Typ, Name, Farbe)
 - Hintergrundbild mit Deckkraft und Größe; Export als JSON, PNG, SVG, PDF
   (Druckdialog → „Als PDF speichern“)
 - Textmarkierung deaktiviert; Version oben links

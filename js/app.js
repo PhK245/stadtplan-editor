@@ -4,7 +4,7 @@
   const G = window.Geometry;
   const S = window.Storage;
   const SVG_NS = 'http://www.w3.org/2000/svg';
-  const APP_VERSION = '1.2.0';
+  const APP_VERSION = '1.3.0';
 
   const LINE_VARIANTS = [
     { id: 'alley', label: 'Gasse' },
@@ -67,6 +67,31 @@
     other: '#616161',
   };
 
+  const SETTINGS_KEY = 'stadtplan-editor.settings';
+  const DEFAULT_SETTINGS = {
+    labelSize: 10,
+    areaLabelSize: 11,
+    defaultLineVariant: 'street',
+    defaultAreaVariant: 'park',
+    defaultLanes: 2,
+    defaultTracks: 1,
+    showLabels: true,
+  };
+  const BUILDING_ICONS = {
+    rathaus: '🏛️',
+    schule: '🏫',
+    krankenhaus: '🏥',
+    stadion: '🏟️',
+    sonstiges: '🏛️',
+  };
+  const BUILDING_TYPES = [
+    { id: 'rathaus', label: 'Rathaus 🏛️' },
+    { id: 'schule', label: 'Schule 🏫' },
+    { id: 'krankenhaus', label: 'Krankenhaus 🏥' },
+    { id: 'stadion', label: 'Stadion 🏟️' },
+    { id: 'sonstiges', label: 'Sonstiges 🏛️' },
+  ];
+
   const TOOL_HINTS = {
     select:
       'Auswählen: Element ziehen; Eckpunkt + Entf löscht Punkt; Doppelklick fügt Punkt ein; ' +
@@ -101,7 +126,7 @@
     '.area-other{fill:#eeeeee;stroke:#9e9e9e;stroke-width:1.5}',
     '.node-marker{fill:#fff;stroke:#d32f2f;stroke-width:2}',
     '.node-noconn{fill:none;stroke:#d32f2f;stroke-width:2;stroke-dasharray:2 2}',
-    '.node-roundabout-ring{fill:#fff}',
+    '.node-roundabout-ring{fill:none}',
     '.station-bahnhof{fill:#37474f;stroke:#fff;stroke-width:1.5}',
     '.station-halt{fill:#fff;stroke:#37474f;stroke-width:2}',
     '.station-ubahn{fill:#1565c0;stroke:#fff;stroke-width:1.5}',
@@ -127,7 +152,7 @@
     snap45: true,
     showGrid: false,
     showLabels: true,
-    showAutoJunctions: true,
+    showStationNames: true,
     showStations: true,
     showUbahnStations: true,
     view: { x: 0, y: 0, k: 1 },
@@ -148,6 +173,7 @@
     segmentsExpanded: false,
     batchSelection: [],
     modalLayer: null,
+    settings: null,
   };
 
   let editSnapshot = null;
@@ -354,25 +380,120 @@
     return state.showStations;
   }
 
-  function computeJunctions() {
-    const lines = state.project.elements.filter(
-      (e) => e.kind === 'line' && e.points.length >= 2 && elementVisible(e)
-    );
-    const pts = [];
-    for (let i = 0; i < lines.length; i++) {
-      for (let j = i + 1; j < lines.length; j++) {
-        const A = lines[i].points;
-        const B = lines[j].points;
-        for (let a = 0; a < A.length - 1; a++) {
-          for (let b = 0; b < B.length - 1; b++) {
-            const p = G.segmentIntersection(A[a], A[a + 1], B[b], B[b + 1]);
-            if (p && !pts.some((q) => G.dist(q, p) < 1)) pts.push(p);
-          }
-        }
+  function descendantIds(id) {
+    const out = [];
+    const walk = (pid) => {
+      for (const l of state.project.layers.filter((x) => x.parentId === pid)) {
+        out.push(l.id);
+        walk(l.id);
       }
+    };
+    walk(id);
+    return out;
+  }
+
+  function loadSettings() {
+    try {
+      const raw = localStorage.getItem(SETTINGS_KEY);
+      return raw ? { ...DEFAULT_SETTINGS, ...JSON.parse(raw) } : { ...DEFAULT_SETTINGS };
+    } catch (e) {
+      return { ...DEFAULT_SETTINGS };
     }
+  }
+
+  function saveSettings() {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
+  }
+
+  function applySettings() {
+    const s = state.settings;
+    state.lineVariant = s.defaultLineVariant;
+    state.areaVariant = s.defaultAreaVariant;
+    state.showLabels = s.showLabels;
+    $('draw-line-variant').value = s.defaultLineVariant;
+    $('draw-area-variant').value = s.defaultAreaVariant;
+    $('show-labels').checked = s.showLabels;
+  }
+
+  function fillSettingsSelect(select, variants) {
+    select.textContent = '';
+    for (const v of variants) {
+      const opt = document.createElement('option');
+      opt.value = v.id;
+      opt.textContent = v.label;
+      select.appendChild(opt);
+    }
+  }
+
+  function openSettingsModal() {
+    fillSettingsSelect($('st-line-variant'), LINE_VARIANTS);
+    fillSettingsSelect($('st-area-variant'), AREA_VARIANTS);
+    const s = state.settings;
+    $('st-label-size').value = s.labelSize;
+    $('st-area-label-size').value = s.areaLabelSize;
+    $('st-line-variant').value = s.defaultLineVariant;
+    $('st-area-variant').value = s.defaultAreaVariant;
+    $('st-lanes').value = s.defaultLanes;
+    $('st-tracks').value = s.defaultTracks;
+    $('st-show-labels').checked = s.showLabels;
+    $('settings-backdrop').hidden = false;
+  }
+
+  function closeSettingsModal() {
+    $('settings-backdrop').hidden = true;
+  }
+
+  function intSetting(value, min, max, fallback) {
+    const n = parseInt(value, 10);
+    if (isNaN(n)) return fallback;
+    return Math.max(min, Math.min(max, n));
+  }
+
+  function saveSettingsModal() {
+    const s = state.settings;
+    s.labelSize = intSetting($('st-label-size').value, 6, 24, DEFAULT_SETTINGS.labelSize);
+    s.areaLabelSize = intSetting($('st-area-label-size').value, 6, 24, DEFAULT_SETTINGS.areaLabelSize);
+    s.defaultLineVariant = $('st-line-variant').value;
+    s.defaultAreaVariant = $('st-area-variant').value;
+    s.defaultLanes = intSetting($('st-lanes').value, 1, 12, DEFAULT_SETTINGS.defaultLanes);
+    s.defaultTracks = intSetting($('st-tracks').value, 1, 12, DEFAULT_SETTINGS.defaultTracks);
+    s.showLabels = $('st-show-labels').checked;
+    saveSettings();
+    applySettings();
+    closeSettingsModal();
+    render();
+  }
+
+  function renderNodeList() {
+    const ul = $('node-list');
+    ul.textContent = '';
     const nodes = state.project.elements.filter((e) => e.kind === 'node');
-    return pts.filter((p) => !nodes.some((n) => G.dist(n.points[0], p) < 2));
+    if (!nodes.length) {
+      const li = document.createElement('li');
+      li.className = 'hint-text';
+      li.textContent = 'Keine Knoten.';
+      ul.appendChild(li);
+      return;
+    }
+    nodes.forEach((n, i) => {
+      const li = document.createElement('li');
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'node-list-item' + (state.selection === n.id ? ' active' : '');
+      btn.textContent =
+        (n.nodeType === 'roundabout' ? '⭘ Kreisverkehr' : '✕ Kreuzung') + ' ' + (i + 1);
+      btn.addEventListener('click', () => {
+        state.selection = n.id;
+        state.selectedVertex = null;
+        state.batchSelection = [];
+        renderElements();
+        renderOverlay();
+        renderProperties();
+        renderNodeList();
+      });
+      li.appendChild(btn);
+      ul.appendChild(li);
+    });
   }
 
   function snapshot() {
@@ -434,11 +555,11 @@
   function defaultWidthMeters(el, seg) {
     const v = el.variant;
     if (LANE_WIDTH_M[v]) {
-      const lanes = Math.max(1, (seg && seg.lanes) || 2);
+      const lanes = Math.max(1, (seg && seg.lanes) || state.settings.defaultLanes);
       return lanes * LANE_WIDTH_M[v];
     }
     if (v === 'railway' || v === 'ubahn') {
-      const tracks = Math.max(1, (seg && seg.tracks) || 1);
+      const tracks = Math.max(1, (seg && seg.tracks) || state.settings.defaultTracks);
       return RAIL_GAUGE_M * tracks + 2;
     }
     return DEFAULT_WIDTH_M[v] || 5;
@@ -452,11 +573,11 @@
     }
     const v = el.variant;
     if (LANE_WIDTH_M[v]) {
-      const lanes = Math.max(1, (seg && seg.lanes) || 2);
+      const lanes = Math.max(1, (seg && seg.lanes) || state.settings.defaultLanes);
       return (DEFAULT_WIDTH_PX[v] || 3) * (lanes / 2);
     }
     if (v === 'railway' || v === 'ubahn') {
-      const tracks = Math.max(1, (seg && seg.tracks) || 1);
+      const tracks = Math.max(1, (seg && seg.tracks) || state.settings.defaultTracks);
       return 3 * tracks;
     }
     return DEFAULT_WIDTH_PX[v] || 3;
@@ -581,55 +702,50 @@
   }
 
   function renderNode(el, selected) {
+    if (el.nodeType !== 'roundabout') return null;
     const p = el.points[0];
-    if (el.nodeType === 'roundabout') {
-      const rv = el.roundaboutVariant || 'street';
-      const color = VARIANT_COLORS[rv] || '#616161';
-      const w = segmentWidth({ variant: rv }, {});
-      const g = svgEl('g', { class: 'el' + selected });
-      g.appendChild(
-        svgEl('circle', {
-          cx: p.x,
-          cy: p.y,
-          r: 8,
-          class: 'node-roundabout-ring',
-          stroke: color,
-          'stroke-width': Math.max(2, w),
-        })
-      );
-      g.appendChild(svgEl('circle', { cx: p.x, cy: p.y, r: 2, fill: color }));
-      return g;
-    }
-    if (el.connected === false) {
-      return svgEl('circle', { cx: p.x, cy: p.y, r: 5, class: 'el node-noconn' + selected });
-    }
-    return svgEl('circle', { cx: p.x, cy: p.y, r: 4, class: 'el node-marker' + selected });
+    const rv = el.roundaboutVariant || 'street';
+    const color = VARIANT_COLORS[rv] || '#616161';
+    const w = segmentWidth({ variant: rv }, {});
+    const g = svgEl('g', { class: 'el' + selected });
+    g.appendChild(
+      svgEl('circle', {
+        cx: p.x,
+        cy: p.y,
+        r: 8,
+        class: 'node-roundabout-ring',
+        stroke: color,
+        'stroke-width': Math.max(2, w),
+        fill: 'none',
+      })
+    );
+    g.appendChild(svgEl('circle', { cx: p.x, cy: p.y, r: 2, fill: color }));
+    return g;
   }
 
   function renderStation(st) {
     const pos = stationPosition(st);
     if (!pos) return null;
-    let marker;
+    const g = svgEl('g', { class: 'el' });
     if (st.stationType === 'ubahnhof') {
-      const g = svgEl('g', { class: 'el' });
       g.appendChild(svgEl('circle', { cx: pos.x, cy: pos.y, r: 6, class: 'station-ubahn' }));
       const t = svgEl('text', { x: pos.x, y: pos.y + 3, class: 'station-ubahn-text', 'text-anchor': 'middle' });
       t.textContent = 'U';
       g.appendChild(t);
-      marker = g;
     } else if (st.stationType === 'haltestelle') {
-      marker = svgEl('circle', { cx: pos.x, cy: pos.y, r: 4, class: 'el station-halt' });
+      g.appendChild(svgEl('circle', { cx: pos.x, cy: pos.y, r: 4, class: 'station-halt' }));
     } else {
-      marker = svgEl('rect', {
-        x: pos.x - 5,
-        y: pos.y - 5,
-        width: 10,
-        height: 10,
-        class: 'el station-bahnhof',
-      });
+      g.appendChild(
+        svgEl('rect', { x: pos.x - 5, y: pos.y - 5, width: 10, height: 10, class: 'station-bahnhof' })
+      );
     }
-    marker.dataset.id = st.id;
-    return marker;
+    if (st.name && st.showName !== false && state.showStationNames) {
+      const label = svgEl('text', { x: pos.x + 8, y: pos.y - 8, class: 'station-label' });
+      label.textContent = st.name;
+      g.appendChild(label);
+    }
+    g.dataset.id = st.id;
+    return g;
   }
 
   function renderElements() {
@@ -647,8 +763,10 @@
       const selected = el.id === state.selection ? ' selected' : '';
       if (el.kind === 'node') {
         const node = renderNode(el, selected);
-        node.dataset.id = el.id;
-        elementsGroup.appendChild(node);
+        if (node) {
+          node.dataset.id = el.id;
+          elementsGroup.appendChild(node);
+        }
         continue;
       }
       if (el.kind === 'line') {
@@ -661,6 +779,18 @@
         if (el.color) path.setAttribute('fill', el.color);
         path.dataset.id = el.id;
         elementsGroup.appendChild(path);
+        if (el.variant === 'publicBuilding') {
+          const c0 = G.polygonCentroid(el.points);
+          const icon = svgEl('text', {
+            x: c0.x,
+            y: c0.y,
+            class: 'area-icon',
+            'text-anchor': 'middle',
+            'dominant-baseline': 'central',
+          });
+          icon.textContent = BUILDING_ICONS[el.buildingType || 'sonstiges'] || '🏛️';
+          elementsGroup.appendChild(icon);
+        }
       }
       if (!state.showLabels || !el.name) continue;
       if (el.kind === 'line' && ['highway', 'nationalRoad', 'federalRoad'].includes(el.variant)) {
@@ -669,7 +799,7 @@
         const labelPoints = G.orientLabelPoints(el.points);
         const pathId = 'label-path-' + el.id;
         defs.appendChild(svgEl('path', { id: pathId, d: pointsToPath(labelPoints, false) }));
-        const text = svgEl('text', { class: 'el-label' });
+        const text = svgEl('text', { class: 'el-label', 'font-size': state.settings.labelSize });
         const textPath = svgEl('textPath', {
           href: '#' + pathId,
           startOffset: '50%',
@@ -680,14 +810,22 @@
         elementsGroup.appendChild(text);
       } else if (el.kind === 'area') {
         const c = G.polygonCentroid(el.points);
-        const t = svgEl('text', { x: c.x, y: c.y, class: 'el-label area-label', 'text-anchor': 'middle' });
+        const t = svgEl('text', {
+          x: c.x,
+          y: el.variant === 'publicBuilding' ? c.y + 16 : c.y,
+          class: 'el-label area-label',
+          'text-anchor': 'middle',
+          'font-size': state.settings.areaLabelSize,
+        });
         t.textContent = el.name;
+        const bounds = G.polygonBounds(el.points);
+        const maxW = (bounds.maxX - bounds.minX) * 0.9;
+        const estW = el.name.length * state.settings.areaLabelSize * 0.6;
+        if (maxW > 0 && estW > maxW) {
+          t.setAttribute('textLength', maxW);
+          t.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+        }
         elementsGroup.appendChild(t);
-      }
-    }
-    if (state.showAutoJunctions) {
-      for (const p of computeJunctions()) {
-        elementsGroup.appendChild(svgEl('circle', { cx: p.x, cy: p.y, r: 3, class: 'junction-auto' }));
       }
     }
   }
@@ -697,7 +835,7 @@
     const k = state.view.k;
 
     const sel = selectedElement();
-    if (sel && state.tool === 'select' && sel.kind !== 'station') {
+    if (sel && state.tool === 'select' && (sel.kind === 'line' || sel.kind === 'area')) {
       sel.points.forEach((p, i) => {
         const c = svgEl('circle', {
           cx: p.x,
@@ -1041,7 +1179,7 @@
 
     segs.forEach((seg, i) => {
       const row = document.createElement('div');
-      row.className = 'segment-row';
+      row.className = 'segment-row' + (state.batchSelection.includes(i) ? ' selected' : '');
       const head = document.createElement('label');
       head.className = 'checkbox';
       const selCb = document.createElement('input');
@@ -1080,9 +1218,9 @@
           lanesInput.type = 'number';
           lanesInput.min = '1';
           lanesInput.step = '1';
-          lanesInput.value = String(Math.max(1, seg.lanes || 2));
+          lanesInput.value = String(Math.max(1, seg.lanes || state.settings.defaultLanes));
           lanesInput.addEventListener('change', () => {
-            seg.lanes = Math.max(1, parseInt(lanesInput.value, 10) || 2);
+            seg.lanes = Math.max(1, parseInt(lanesInput.value, 10) || state.settings.defaultLanes);
             lanesInput.value = String(seg.lanes);
             save();
             renderElements();
@@ -1098,9 +1236,9 @@
           tracksInput.type = 'number';
           tracksInput.min = '1';
           tracksInput.step = '1';
-          tracksInput.value = String(Math.max(1, seg.tracks || 1));
+          tracksInput.value = String(Math.max(1, seg.tracks || state.settings.defaultTracks));
           tracksInput.addEventListener('change', () => {
-            seg.tracks = Math.max(1, parseInt(tracksInput.value, 10) || 1);
+            seg.tracks = Math.max(1, parseInt(tracksInput.value, 10) || state.settings.defaultTracks);
             tracksInput.value = String(seg.tracks);
             save();
             renderElements();
@@ -1168,12 +1306,12 @@
       const inp = document.createElement('input');
       inp.type = 'number';
       inp.min = '1';
-      inp.value = '2';
+      inp.value = String(state.settings.defaultLanes);
       const b = document.createElement('button');
       b.type = 'button';
       b.textContent = 'Setzen';
       b.addEventListener('click', () => {
-        const v = Math.max(1, parseInt(inp.value, 10) || 2);
+        const v = Math.max(1, parseInt(inp.value, 10) || state.settings.defaultLanes);
         applyToSelectedSegments(segs, (s) => { s.lanes = v; });
       });
       l.appendChild(inp);
@@ -1186,12 +1324,12 @@
       const inp = document.createElement('input');
       inp.type = 'number';
       inp.min = '1';
-      inp.value = '1';
+      inp.value = String(state.settings.defaultTracks);
       const b = document.createElement('button');
       b.type = 'button';
       b.textContent = 'Setzen';
       b.addEventListener('click', () => {
-        const v = Math.max(1, parseInt(inp.value, 10) || 1);
+        const v = Math.max(1, parseInt(inp.value, 10) || state.settings.defaultTracks);
         applyToSelectedSegments(segs, (s) => { s.tracks = v; });
       });
       l.appendChild(inp);
@@ -1230,6 +1368,31 @@
     propertiesBody.appendChild(infoBlock(el));
 
     if (el.kind === 'station') {
+      const nameRow = document.createElement('label');
+      nameRow.textContent = 'Name ';
+      const nameInput = document.createElement('input');
+      nameInput.type = 'text';
+      nameInput.value = el.name || '';
+      nameInput.addEventListener('input', () => {
+        el.name = nameInput.value;
+        save();
+        renderElements();
+      });
+      nameRow.appendChild(nameInput);
+      propertiesBody.appendChild(nameRow);
+      const showRow = document.createElement('label');
+      showRow.className = 'checkbox';
+      const showCb = document.createElement('input');
+      showCb.type = 'checkbox';
+      showCb.checked = el.showName !== false;
+      showCb.addEventListener('change', () => {
+        el.showName = showCb.checked;
+        save();
+        renderElements();
+      });
+      showRow.appendChild(showCb);
+      showRow.appendChild(document.createTextNode(' Name anzeigen'));
+      propertiesBody.appendChild(showRow);
       const typeRow = document.createElement('label');
       typeRow.textContent = 'Stationstyp ';
       const typeSelect = document.createElement('select');
@@ -1291,7 +1454,11 @@
         el.variant = variantSelect.value;
         const newTarget = S.defaultLayerFor({ kind: el.kind, variant: el.variant });
         const ids = (el.layerIds || []).filter((id) => !isSystemLayer(id) && id !== oldTarget);
-        if (newTarget && !ids.includes(newTarget)) ids.push(newTarget);
+        if (newTarget) {
+          for (const id of S.withParents([newTarget], state.project.layers)) {
+            if (!ids.includes(id)) ids.push(id);
+          }
+        }
         el.layerIds = ids;
         save();
         renderElements();
@@ -1324,6 +1491,25 @@
       });
       colorRow.appendChild(clearColor);
       propertiesBody.appendChild(colorRow);
+      if (el.kind === 'area' && el.variant === 'publicBuilding') {
+        const btRow = document.createElement('label');
+        btRow.textContent = 'Gebäudetyp ';
+        const btSelect = document.createElement('select');
+        for (const b of BUILDING_TYPES) {
+          const opt = document.createElement('option');
+          opt.value = b.id;
+          opt.textContent = b.label;
+          btSelect.appendChild(opt);
+        }
+        btSelect.value = el.buildingType || 'sonstiges';
+        btSelect.addEventListener('change', () => {
+          el.buildingType = btSelect.value;
+          save();
+          renderElements();
+        });
+        btRow.appendChild(btSelect);
+        propertiesBody.appendChild(btRow);
+      }
     }
 
     if (el.kind === 'node') {
@@ -1407,9 +1593,12 @@
       cb.addEventListener('change', () => {
         let ids = (el.layerIds || []).slice();
         if (cb.checked) {
-          if (!ids.includes(layer.id)) ids.push(layer.id);
+          for (const id of S.withParents([layer.id], state.project.layers)) {
+            if (!ids.includes(id)) ids.push(id);
+          }
         } else {
-          ids = ids.filter((id) => id !== layer.id);
+          const removeSet = new Set([layer.id, ...descendantIds(layer.id)]);
+          ids = ids.filter((id) => !removeSet.has(id));
           if (!ids.length) {
             window.alert('Ein Objekt braucht mindestens eine Ebene.');
             renderProperties();
@@ -1420,6 +1609,7 @@
         save();
         renderElements();
         renderLayers();
+        renderProperties();
       });
       row.appendChild(cb);
       row.appendChild(document.createTextNode((layer.icon ? layer.icon + ' ' : '') + layer.name));
@@ -1517,6 +1707,7 @@
     renderElements();
     renderOverlay();
     renderLayers();
+    renderNodeList();
     renderProperties();
     renderScale();
     renderProjects();
@@ -1605,7 +1796,10 @@
         variant: state.lineVariant,
         name: state.currentName,
         color: state.pendingColor || null,
-        layerIds: [S.defaultLayerFor({ kind: 'line', variant: state.lineVariant }) || 'roads'],
+        layerIds: S.withParents(
+          [S.defaultLayerFor({ kind: 'line', variant: state.lineVariant }) || 'roads'],
+          state.project.layers
+        ),
         points: pts,
         segments: pts.slice(0, -1).map(() => ({})),
       };
@@ -1615,7 +1809,10 @@
         kind: 'area',
         variant: state.areaVariant,
         name: state.currentName,
-        layerIds: [S.defaultLayerFor({ kind: 'area', variant: state.areaVariant }) || 'areas'],
+        layerIds: S.withParents(
+          [S.defaultLayerFor({ kind: 'area', variant: state.areaVariant }) || 'areas'],
+          state.project.layers
+        ),
         points: pts,
       };
     }
@@ -1623,6 +1820,10 @@
       pushUndo(snapshot());
       state.project.elements.push(created);
       save();
+      if (created.kind === 'line') {
+        state.currentName = '';
+        $('draw-name').value = '';
+      }
     }
     state.pendingColor = null;
     state.draft = [];
@@ -1752,7 +1953,7 @@
       kind: 'node',
       variant: 'node',
       name: '',
-      layerIds: ['roads'],
+      layerIds: S.withParents(['roads'], state.project.layers),
       nodeType: 'junction',
       connected: true,
       roundaboutVariant: 'street',
@@ -1789,7 +1990,7 @@
         lineId: bestLine.id,
         segIndex: best.index,
         t: best.t,
-        layerIds: [bestLine.layerIds[0] || 'rail'],
+        layerIds: S.withParents([bestLine.layerIds[0] || 'rail'], state.project.layers),
         points: [],
       });
       save();
@@ -1988,34 +2189,6 @@
     }
 
     if (state.tool === 'select') {
-      if (state.showAutoJunctions) {
-        for (const p of computeJunctions()) {
-          if (G.dist(world, p) <= 6 / state.view.k) {
-            pushUndo(snapshot());
-            const node = {
-              id: S.generateId('e'),
-              kind: 'node',
-              variant: 'node',
-              name: '',
-              layerIds: ['roads'],
-              nodeType: 'junction',
-              connected: true,
-              roundaboutVariant: 'street',
-              points: [p],
-            };
-            state.project.elements.push(node);
-            state.selection = node.id;
-            state.selectedVertex = null;
-            state.batchSelection = [];
-            save();
-            renderElements();
-            renderOverlay();
-            renderProperties();
-            renderLayers();
-            return;
-          }
-        }
-      }
       const vertexTarget = evt.target.closest ? evt.target.closest('[data-vertex]') : null;
       if (vertexTarget) {
         state.selection = vertexTarget.dataset.id;
@@ -2038,6 +2211,7 @@
       const ordered = orderedElements();
       for (let i = ordered.length - 1; i >= 0; i--) {
         const el = ordered[i];
+        if (el.kind === 'node' && el.nodeType !== 'roundabout') continue;
         if (el.kind === 'station') {
           if (!stationVisible(el)) continue;
           const pos = stationPosition(el);
@@ -2388,8 +2562,8 @@
       state.showLabels = evt.target.checked;
       renderElements();
     });
-    $('show-auto-junctions').addEventListener('change', (evt) => {
-      state.showAutoJunctions = evt.target.checked;
+    $('show-station-names').addEventListener('change', (evt) => {
+      state.showStationNames = evt.target.checked;
       renderElements();
     });
     $('show-stations').addEventListener('change', (evt) => {
@@ -2402,6 +2576,12 @@
     });
 
     $('layer-add').addEventListener('click', () => openLayerModal(null));
+    $('open-settings').addEventListener('click', openSettingsModal);
+    $('st-ok').addEventListener('click', saveSettingsModal);
+    $('st-cancel').addEventListener('click', closeSettingsModal);
+    $('settings-backdrop').addEventListener('click', (evt) => {
+      if (evt.target === $('settings-backdrop')) closeSettingsModal();
+    });
     $('lm-ok').addEventListener('click', saveLayerModal);
     $('lm-cancel').addEventListener('click', closeLayerModal);
     $('modal-backdrop').addEventListener('click', (evt) => {
@@ -2476,9 +2656,11 @@
   }
 
   function init() {
+    state.settings = loadSettings();
     $('app-version').textContent = 'v' + APP_VERSION;
     fillVariants();
     wireUi();
+    applySettings();
     setTool('select');
     let index = S.loadIndex();
     if (!index.length) {

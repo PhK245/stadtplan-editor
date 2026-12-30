@@ -238,6 +238,15 @@ test('formatAreaUnits: px ohne und m2 mit Kalibrierung', () => {
   assert.strictEqual(G.formatAreaUnits(100, 2), '400 m²');
 });
 
+test('polygonBounds: Eckwerte', () => {
+  const pts = [{ x: 2, y: 3 }, { x: -4, y: 8 }, { x: 5, y: -2 }];
+  const b = G.polygonBounds(pts);
+  assert.strictEqual(b.minX, -4);
+  assert.strictEqual(b.minY, -2);
+  assert.strictEqual(b.maxX, 5);
+  assert.strictEqual(b.maxY, 8);
+});
+
 test('makeScale: Meter pro Einheit', () => {
   assert.strictEqual(G.makeScale(100, 50), 2);
 });

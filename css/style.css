@@ -392,7 +392,7 @@ input.layer-color {
 
 .el-label {
   fill: #555;
-  font-size: 12px;
+  font-size: 10px;
   font-family: system-ui, sans-serif;
   paint-order: stroke;
   stroke: #fff;
@@ -401,7 +401,7 @@ input.layer-color {
 }
 
 .area-label {
-  font-size: 13px;
+  font-size: 11px;
   fill: #37474f;
 }
 
@@ -413,7 +413,7 @@ input.layer-color {
 
 .shield-text {
   fill: #fff;
-  font-size: 11px;
+  font-size: 10px;
   font-weight: 700;
   font-family: system-ui, sans-serif;
   pointer-events: none;
@@ -514,7 +514,7 @@ input.layer-color {
 }
 
 .node-roundabout-ring {
-  fill: #fff;
+  fill: none;
 }
 
 .station-bahnhof {
@@ -537,7 +537,7 @@ input.layer-color {
 
 .station-ubahn-text {
   fill: #fff;
-  font-size: 9px;
+  font-size: 8px;
   font-weight: 700;
   font-family: system-ui, sans-serif;
   pointer-events: none;
@@ -662,4 +662,84 @@ input.layer-color {
     width: 100%;
     height: auto;
   }
+}
+
+.station-label {
+  fill: #37474f;
+  font-size: 10px;
+  font-family: system-ui, sans-serif;
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 3px;
+  pointer-events: none;
+}
+
+.area-icon {
+  font-size: 16px;
+  pointer-events: none;
+}
+
+.segment-row.selected {
+  border-color: #1e88e5;
+  background: #e3f2fd;
+}
+
+#node-list {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+}
+
+#node-list li {
+  margin-bottom: 4px;
+}
+
+.node-list-item {
+  width: 100%;
+  text-align: left;
+  padding: 4px 6px;
+}
+
+.node-list-item.active {
+  background: #1e88e5;
+  color: #fff;
+  border-color: #1e88e5;
+}
+
+#settings-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+#settings-backdrop[hidden] {
+  display: none;
+}
+
+#settings-modal {
+  background: #fff;
+  padding: 16px;
+  border-radius: 6px;
+  width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#settings-modal h3 {
+  margin: 0;
+}
+
+#settings-modal label {
+  display: block;
+  font-size: 13px;
+}
+
+#settings-modal input[type='number'],
+#settings-modal select {
+  width: 100%;
 }
