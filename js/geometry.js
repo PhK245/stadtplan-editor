@@ -43,6 +43,22 @@
     return { x: a.x + t * dx, y: a.y + t * dy };
   }
 
+  function segmentIntersection(a, b, c, d) {
+    const rx = b.x - a.x;
+    const ry = b.y - a.y;
+    const sx = d.x - c.x;
+    const sy = d.y - c.y;
+    const denom = rx * sy - ry * sx;
+    if (Math.abs(denom) < 1e-12) return null;
+    const t = ((c.x - a.x) * sy - (c.y - a.y) * sx) / denom;
+    const u = ((c.x - a.x) * ry - (c.y - a.y) * rx) / denom;
+    const eps = 1e-9;
+    if (t >= -eps && t <= 1 + eps && u >= -eps && u <= 1 + eps) {
+      return { x: a.x + t * rx, y: a.y + t * ry };
+    }
+    return null;
+  }
+
   function pointInPolygon(p, points) {
     let inside = false;
     for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
@@ -55,6 +71,14 @@
       if (crosses) inside = !inside;
     }
     return inside;
+  }
+
+  function polygonArea(points) {
+    let area = 0;
+    for (let i = 0, j = points.length - 1; i < points.length; j = i++) {
+      area += points[j].x * points[i].y - points[i].x * points[j].y;
+    }
+    return Math.abs(area) / 2;
   }
 
   function polygonCentroid(points) {
@@ -136,6 +160,18 @@
     return meters == null ? units.toFixed(1) + ' px' : formatMeters(meters);
   }
 
+  function formatArea(m2) {
+    if (m2 == null || isNaN(m2)) return '–';
+    if (m2 >= 1000000) return (m2 / 1000000).toFixed(2) + ' km²';
+    if (m2 >= 100) return m2.toFixed(0) + ' m²';
+    return m2.toFixed(1) + ' m²';
+  }
+
+  function formatAreaUnits(units2, metersPerUnit) {
+    if (metersPerUnit == null) return units2.toFixed(0) + ' px²';
+    return formatArea(units2 * metersPerUnit * metersPerUnit);
+  }
+
   function niceScaleDistance(targetMeters) {
     if (!(targetMeters > 0)) return null;
     const pow = Math.pow(10, Math.floor(Math.log10(targetMeters)));
@@ -150,7 +186,9 @@
     snapAngle,
     pointToSegmentDistance,
     closestPointOnSegment,
+    segmentIntersection,
     pointInPolygon,
+    polygonArea,
     polygonCentroid,
     orientLabelPoints,
     hitElement,
@@ -158,6 +196,8 @@
     unitsToMeters,
     formatMeters,
     formatLength,
+    formatArea,
+    formatAreaUnits,
     niceScaleDistance,
   };
 

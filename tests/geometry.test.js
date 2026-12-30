@@ -194,6 +194,50 @@ test('hitElement: Knoten nah und fern', () => {
   assert.strictEqual(G.hitElement(node, { x: 20, y: 20 }, 1), false);
 });
 
+test('segmentIntersection: echtes Kreuzung', () => {
+  const p = G.segmentIntersection({ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 5, y: -5 }, { x: 5, y: 5 });
+  approx(p.x, 5);
+  approx(p.y, 0);
+});
+
+test('segmentIntersection: parallel keine Kreuzung', () => {
+  assert.strictEqual(
+    G.segmentIntersection({ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 0, y: 5 }, { x: 10, y: 5 }),
+    null
+  );
+});
+
+test('segmentIntersection: ausserhalb der Strecken', () => {
+  assert.strictEqual(
+    G.segmentIntersection({ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 5, y: -5 }, { x: 5, y: 5 }),
+    null
+  );
+});
+
+test('segmentIntersection: Endpunkt-Beruehrung zaehlt', () => {
+  const p = G.segmentIntersection({ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 });
+  approx(p.x, 10);
+  approx(p.y, 0);
+});
+
+test('polygonArea: Quadrat und Dreieck', () => {
+  const square = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }];
+  assert.strictEqual(G.polygonArea(square), 100);
+  const tri = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 0, y: 10 }];
+  assert.strictEqual(G.polygonArea(tri), 50);
+});
+
+test('formatArea: m2 und km2', () => {
+  assert.strictEqual(G.formatArea(1500000), '1.50 km²');
+  assert.strictEqual(G.formatArea(500), '500 m²');
+  assert.strictEqual(G.formatArea(50), '50.0 m²');
+});
+
+test('formatAreaUnits: px ohne und m2 mit Kalibrierung', () => {
+  assert.strictEqual(G.formatAreaUnits(100, null), '100 px²');
+  assert.strictEqual(G.formatAreaUnits(100, 2), '400 m²');
+});
+
 test('makeScale: Meter pro Einheit', () => {
   assert.strictEqual(G.makeScale(100, 50), 2);
 });
