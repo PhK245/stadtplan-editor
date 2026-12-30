@@ -9,6 +9,7 @@
 <body>
   <header id="topbar">
     <span class="app-title">Stadtplan-Editor</span>
+    <span id="app-version" class="version"></span>
     <label for="project-select">Projekt:</label>
     <select id="project-select"></select>
     <input id="project-name" type="text" title="Projektname umbenennen">
@@ -20,10 +21,11 @@
     </label>
     <button id="export-svg" type="button" title="Karte als SVG-Bild exportieren">SVG</button>
     <button id="export-png" type="button" title="Karte als PNG-Bild exportieren">PNG</button>
+    <button id="export-pdf" type="button" title="Als PDF exportieren (Druckdialog: „Als PDF speichern")">PDF</button>
   </header>
 
   <div id="main">
-    <aside id="sidebar">
+    <aside id="sidebar" class="panel">
       <section>
         <h2>Werkzeuge</h2>
         <div id="history">
@@ -51,14 +53,12 @@
         <label id="area-variant-row">Flächentyp
           <select id="draw-area-variant"></select>
         </label>
-        <label>Ebene
-          <select id="draw-layer"></select>
-        </label>
         <label class="checkbox">
           <input id="snap45" type="checkbox" checked> 45°-Raster
         </label>
         <p class="hint-text">Doppelklick oder Enter beendet Linie/Fläche.
-          Der eingetragene Name bleibt für die nächste Linie erhalten.</p>
+          Der Name bleibt für die nächste Linie erhalten. Die Ebene wird
+          automatisch nach Typ zugeordnet.</p>
       </section>
 
       <section>
@@ -71,12 +71,8 @@
         <h2>Ebenen</h2>
         <ul id="layer-list"></ul>
         <button id="layer-add" type="button">Ebene hinzufügen</button>
-        <p class="hint-text">Name per Doppelklick ändern, ✕ löscht die Ebene mit ihren Elementen.</p>
-      </section>
-
-      <section id="properties">
-        <h2>Auswahl</h2>
-        <div id="properties-body"><p class="hint-text">Nichts ausgewählt.</p></div>
+        <p class="hint-text">Name per Doppelklick ändern, Farbfeld für Menü-Farbe.
+          ✕ löscht eigene Ebenen. Standardsbenen mit Unterebenen sind fix.</p>
       </section>
 
       <section>
@@ -95,6 +91,9 @@
         <label id="bg-opacity-row">Deckkraft
           <input id="bg-opacity" type="range" min="0" max="100" value="50">
         </label>
+        <label id="bg-size-row">Größe
+          <input id="bg-size" type="range" min="10" max="200" value="100">
+        </label>
         <button id="bg-remove" type="button">Bild entfernen</button>
         <p class="hint-text">z. B. Scan einer Vorlage zum Nachzeichnen.</p>
       </section>
@@ -111,7 +110,16 @@
       </svg>
       <div id="hint"></div>
     </div>
+
+    <aside id="inspector" class="panel">
+      <section id="properties">
+        <h2>Attribute</h2>
+        <div id="properties-body"><p class="hint-text">Nichts ausgewählt.</p></div>
+      </section>
+    </aside>
   </div>
+
+  <div id="print-area"></div>
 
   <script src="js/geometry.js"></script>
   <script src="js/storage.js"></script>

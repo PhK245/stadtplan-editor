@@ -2,62 +2,97 @@
 
 Offline-Webanwendung zum Erstellen und Bearbeiten von Stadt-, Dorf- und Gemeindeplänen.
 Läuft komplett lokal im Browser – ohne Internetverbindung und ohne Installation.
+Version wird oben links in der App angezeigt.
 
 ## Funktionen
 
-- Leere Leinwand zum selbstständigen Zeichnen, mehrere Projekte (Karten) verwaltbar
-- Linien mit vordefinierten Typen und Dicken: Gasse, Seitenstraße, Hauptstraße,
-  Autobahn (dunkelblau mit Namensschild für die Autobahnnummer), Straßenbahn, Eisenbahn
-- Flächen-Elemente: Parks, Plätze, Gewässer
-- 45°-Raster zum Ziehen gerader Linien (zuschaltbar), freies Zeichnen ebenfalls möglich
-- Alle Elemente bearbeitbar: verschieben, Eckpunkte ziehen, mittig neue Punkte per
-  Doppelklick einfügen, einzelne Punkte mit Entf löschen, Element löschen
-- Verknüpfungspunkte (Knoten) für z. B. Brücken setzen, verschieben und entfernen
+- Leere Leinwand, mehrere Projekte (Karten) verwaltbar
+- Linien-Typen: Gasse, Seitenstraße, Hauptstraße, Autobahn (dunkelblau, dick, mit
+  Namensschild für die Autobahnnummer), Straßenbahn, Eisenbahn (schwarz-weiß),
+  Fluss, andere Linie
+- Flächen: Parks, Plätze, Gewässer
+- **Abschnitte pro Linie**: zwischen zwei Punkten liegt ein editierbarer Abschnitt –
+  pro Abschnitt ein-/ausschaltbar: **Tunnel** (verblasst), **Gleizahl** (Eisenbahn)
+  und **eigene Breite in Metern**
+- **Reale Breiten nach Kalibrierung**: Alle Linienstärken orientieren sich an der
+  kalibrierten Länge und stehen zueinander in realer Relation:
+
+  | Typ | Breite |
+  | --- | --- |
+  | Gasse | 4 m |
+  | Seitenstraße | 7 m |
+  | Hauptstraße | 12 m |
+  | Autobahn | 32 m |
+  | Straßenbahn | 3 m |
+  | Eisenbahn | 1,435 m (Normalspur) × Gleise + 2 m |
+  | Fluss | 8 m |
+
+  Ohne Kalibrierung werden Pixel-Breiten verwendet. Pro Abschnitt kann die Breite
+  überschrieben werden (Feld „Breite (m)", leer = Standard des Typs).
+- **Ebenen-Baum mit Unterebenen**: Straßen → Autobahnen / Hauptstraßen / Nebenstraßen,
+  Schienen → Eisenbahn / Straßenbahn, Gewässer → Flüsse. Unterebenen sind im Menü
+  einklappbar; das Ausblenden einer Ebene vererbt sich auf die Unterebenen.
+  Standardsbenen (Straßen, Schienen, Gewässer inklusive Unterebenen) sind nicht löschbar.
+- **Automatische Ebenen-Zuordnung nach Typ** (z. B. Autobahn → Straßen/Autobahnen,
+  Fluss → Gewässer/Flüsse); manuell änderbar. Objekte können **mehreren Ebenen**
+  gleichzeitig zugeordnet werden (checkboxen im Attribut-Menü). Ein Objekt ist sichtbar,
+  wenn alle seine Ebenen sichtbar sind.
+- **Ebenen-Farben** nur für die Menü-Übersicht (Farbfeld pro Ebene)
+- **Knoten** (Verknüpfungspunkte): Kreuzung oder **Kreisverkehr** (ringförmig
+  dargestellt); Schalter „Linien treffen sich wirklich" – bei Nein gestrichelter
+  Marker (z. B. Brücke über Straße)
+- **Verzweigungen**: In den Attributen einer Linie „Verzweigung starten …", dann auf
+  der Linie klicken – die neue Linie beginnt an einem neu eingefügten Punkt
 - Straßennamen laufen entlang der Linie in Leserrichtung (auch senkrecht),
-  Namen von Flächen werden in der Flächenmitte angezeigt – beide per Schalter ausblendbar
-- Undo/Redo (Strg+Z / Strg+Y) für alle Änderungen
-- Punkteraster im Hintergrund (ein-/ausblendbar)
-- Karte mit rechter Maustaste oder Leertaste verschieben, Mausrad zoomt
-- Ebenen ein-/ausblenden, umbenennen (Doppelklick) und löschen, eigene Ebenen anlegbar
-- Maßstab in Metern: Kalibrierung über bekannte Strecke, Längenanzeige, Maßstabsbalken,
-  Messwerkzeug für Distanzen
-- Hintergrundbild importieren (z. B. Scan einer Vorlage) mit einstellbarer Deckkraft
-- Export als JSON-Projektdatei (Speichern/Laden) sowie als PNG- oder SVG-Bild
-- Lokale Speicherung im Browser (localStorage)
+  Flächen-Namen in der Flächenmitte – beide per Schalter ausblendbar
+- Undo/Redo (Strg+Z / Strg+Y), Punkteraster, Rechtsklick/Leertaste zum Verschieben
+- Alle Elemente bearbeitbar: verschieben, Eckpunkte ziehen, per Doppelklick mittig
+  Punkte einfügen, einzelne Punkte mit Entf löschen
+- Maßstab in Metern: Kalibrierung, Längenanzeige, Maßstabsbalken, Messwerkzeug
+- Hintergrundbild importieren mit **Deckkraft und Größe** einstellbar
+- Export: JSON-Projektdatei, **PNG**, **SVG** und **PDF** (über den Druckdialog:
+  „Als PDF speichern" wählen)
+- Textmarkierung in der Karte ist deaktiviert
 
 ## Nutzung
 
 `index.html` im Browser öffnen (Doppelklick reicht, kein Server nötig).
+Das Werkzeug-Menü steht links, das Attribut-Menü (Auswahl) rechts.
 
 ### Werkzeuge
 
-- **Auswählen (V)**: Element anklicken und verschieben, Eckpunkte ziehen.
-  Eckpunkt anklicken + `Entf` löscht nur den Punkt, `Entf` ohne Punkt löscht das Element.
-  **Doppelklick auf eine Linie/Fläche** fügt an dieser Stelle einen neuen Punkt ein.
-- **Linie (L)**: Klicks setzen Punkte, **Doppelklick oder Enter** beendet die Linie.
-  Name und Typ bleiben für die nächste Linie erhalten.
-- **Fläche (A)**: Klicks setzen Eckpunkte, **Doppelklick oder Enter** schließt die Fläche.
-- **Knoten (N)**: Klick setzt einen Verknüpfungspunkt (z. B. für Brücken).
-- **Messen (M)**: Zwei Punkte anklicken für die Distanz.
-- **Verschieben (H)**, **Leertaste** oder **rechte Maustaste**: Karte verschieben. **Mausrad** zoomt.
+- **Auswählen (V)**: Element verschieben, Eckpunkte ziehen. Eckpunkt + `Entf` löscht
+  nur den Punkt; Doppelklick auf Linie/Fläche fügt mittig einen Punkt ein;
+  `Entf` ohne Punkt löscht das Element.
+- **Linie (L)**: Klicks setzen Punkte, **Doppelklick/Enter** beendet. Name und Typ
+  bleiben für die nächste Linie erhalten.
+- **Fläche (A)**, **Knoten (N)**, **Messen (M)**, **Verschieben (H)**
 - **Strg+Z / Strg+Y**: Rückgängig / Wiederholen.
+
+### Abschnitte bearbeiten
+
+Linie anklicken → im Attribut-Menü rechts erscheinen alle Abschnitte mit:
+Tunnel-Schalter, Gleizahl (Eisenbahn) und optionaler Breite in Metern.
 
 ### Maßstab kalibrieren
 
-1. „Maßstab kalibrieren …" klicken und die bekannte Entfernung in Metern eingeben.
-2. Zwei Punkte auf der Karte anklicken, die dieser Entfernung entsprechen.
+1. „Maßstab kalibrieren …" und bekannte Entfernung in Metern eingeben.
+2. Zwei entsprechende Punkte auf der Karte anklicken.
 
-Danach werden Längen in Metern angezeigt.
+Danach werden Längen **und Linienstärken** in realen Metern angezeigt.
 
-### Hintergrundbild und Bild-Export
+### Hintergrund und Export
 
-Über **Hintergrund → Bild laden** eine Vorlage (z. B. Scan) als durchscheinende Unterlage
-ereinlesen. Über **SVG** oder **PNG** in der Kopfzeile wird die Karte als Bilddatei exportiert.
+- **Hintergrund → Bild laden**: Vorlage (Scan) als durchscheinende Unterlage,
+  Deckkraft und Größe per Regler einstellbar. PDF-Seiten können nicht direkt
+  importiert werden – wandle sie vorher in ein Bild um.
+- **SVG / PNG**: Bilddatei der Karte. **PDF**: öffnet den Druckdialog – dort
+  „Als PDF speichern" als Ziel wählen.
 
 ### Speicherung
 
-Projekte werden automatisch lokal im Browser gespeichert. Über **Export** als JSON-Datei sichern,
-über **Import** wieder laden (auch auf einem anderen Computer).
+Projekte werden automatisch lokal im Browser gespeichert (Export als JSON zur
+Sicherung, Import auch auf anderen Computern).
 
 ## Entwicklung
 
