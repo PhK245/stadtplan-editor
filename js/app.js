@@ -4,7 +4,7 @@
   const G = window.Geometry;
   const S = window.Storage;
   const SVG_NS = 'http://www.w3.org/2000/svg';
-  const APP_VERSION = '1.3.0';
+  const APP_VERSION = '1.4.0';
 
   const LINE_VARIANTS = [
     { id: 'alley', label: 'Gasse' },
@@ -27,6 +27,7 @@
     { id: 'publicBuilding', label: 'Öffentliches Gebäude' },
     { id: 'square', label: 'Platz' },
     { id: 'other', label: 'Andere Fläche' },
+    { id: 'region', label: 'Verwaltungsgebiet' },
   ];
 
   const LANE_WIDTH_M = {
@@ -82,15 +83,47 @@
     schule: '🏫',
     krankenhaus: '🏥',
     stadion: '🏟️',
-    sonstiges: '🏛️',
+    sonstiges: '',
   };
   const BUILDING_TYPES = [
     { id: 'rathaus', label: 'Rathaus 🏛️' },
     { id: 'schule', label: 'Schule 🏫' },
     { id: 'krankenhaus', label: 'Krankenhaus 🏥' },
     { id: 'stadion', label: 'Stadion 🏟️' },
-    { id: 'sonstiges', label: 'Sonstiges 🏛️' },
+    { id: 'sonstiges', label: 'Sonstiges' },
   ];
+
+  const LABEL_PRIORITY = {
+    highway: 0,
+    nationalRoad: 1,
+    federalRoad: 1,
+    mainRoad: 2,
+    street: 3,
+    alley: 4,
+    tram: 5,
+    railway: 5,
+    ubahn: 5,
+    bus: 5,
+    river: 6,
+    other: 7,
+  };
+  const LABEL_MIN_ZOOM = {
+    highway: 0,
+    nationalRoad: 0,
+    federalRoad: 0,
+    mainRoad: 0,
+    street: 0.3,
+    alley: 0.5,
+    tram: 0.2,
+    railway: 0.2,
+    ubahn: 0.2,
+    bus: 0.2,
+    river: 0.15,
+    other: 0.3,
+  };
+  const AREA_LABEL_MIN_ZOOM = 0.25;
+  const STATION_LABEL_MIN_ZOOM = 0.3;
+  const REGION_NAME_MAX_ZOOM = 0.25;
 
   const TOOL_HINTS = {
     select:
@@ -101,6 +134,9 @@
     node: 'Knoten: Klick setzt einen Verknüpfungspunkt (Kreuzung, Kreisverkehr o. ä.). (N)',
     station: 'Bahnhof: Klick auf eine Schienen-Linie (Eisenbahn, Straßenbahn, U-Bahn). (B)',
     measure: 'Messen: 2 Klicks = Distanz, ab 3 Klicks = Fläche; Doppelklick/Enter beendet. (M)',
+    region:
+      'Verwaltung: Gebiets-Grenzen zeichnen (Klicks, Doppelklick/Enter oder Startpunkt). ' +
+      'Grenzen nur in diesem Modus; Namen auch im sehr weit herausgezoomten Normalbetrieb. (G)',
     pan: 'Verschieben: Ziehen (auch rechte Maustaste/Leertaste), Mausrad zoomt. (H)',
   };
 
@@ -118,12 +154,13 @@
     '.line-river{stroke:#42a5f5;fill:none}',
     '.line-other{stroke:#616161;stroke-dasharray:4 4;fill:none}',
     '.seg.tunnel{opacity:0.35}',
-    '.area-park{fill:#c8e6c9;stroke:#66bb6a;stroke-width:1.5}',
-    '.area-forest{fill:#2e7d32;stroke:#1b5e20;stroke-width:1.5}',
-    '.area-water{fill:#bbdefb;stroke:#42a5f5;stroke-width:1.5}',
-    '.area-publicBuilding{fill:#fb8c00;stroke:#e65100;stroke-width:1.5}',
-    '.area-square{fill:#eceff1;stroke:#90a4ae;stroke-width:1.5}',
-    '.area-other{fill:#eeeeee;stroke:#9e9e9e;stroke-width:1.5}',
+    '.area-park{fill:#c8e6c9}',
+    '.area-forest{fill:#2e7d32}',
+    '.area-water{fill:#bbdefb}',
+    '.area-publicBuilding{fill:#fb8c00}',
+    '.area-square{fill:#eceff1}',
+    '.area-other{fill:#eeeeee}',
+    '.area-region{fill:rgba(255,152,0,0.08);stroke:#ff9800;stroke-width:2;stroke-dasharray:6 4}',
     '.node-marker{fill:#fff;stroke:#d32f2f;stroke-width:2}',
     '.node-noconn{fill:none;stroke:#d32f2f;stroke-width:2;stroke-dasharray:2 2}',
     '.node-roundabout-ring{fill:none}',
@@ -331,8 +368,26 @@
     return i < 0 ? 999 : i;
   }
 
+  function kindRank(el) {
+    if (el.kind === 'area') return 0;
+    if (el.kind === 'line') return 1;
+    if (el.kind === 'node') return 2;
+    return 3;
+  }
+
   function orderedElements() {
-    return state.project.elements.slice().sort((a, b) => layerIndexOf(a) - layerIndexOf(b));
+    return state.project.elements.slice().sort((a, b) => {
+      const r = kindRank(a) - kindRank(b);
+      return r !== 0 ? r : layerIndexOf(a) - layerIndexOf(b);
+    });
+  }
+
+  function defaultLayerId(kind, variant) {
+    const id = S.defaultLayerFor({ kind, variant });
+    const layers = state.project.layers;
+    if (id && layers.some((l) => l.id === id)) return id;
+    if (layers.some((l) => l.id === 'areas')) return 'areas';
+    return layers.length ? layers[0].id : 'roads';
   }
 
   function layerColorFor(el) {
@@ -739,11 +794,6 @@
         svgEl('rect', { x: pos.x - 5, y: pos.y - 5, width: 10, height: 10, class: 'station-bahnhof' })
       );
     }
-    if (st.name && st.showName !== false && state.showStationNames) {
-      const label = svgEl('text', { x: pos.x + 8, y: pos.y - 8, class: 'station-label' });
-      label.textContent = st.name;
-      g.appendChild(label);
-    }
     g.dataset.id = st.id;
     return g;
   }
@@ -752,11 +802,15 @@
     elementsGroup.textContent = '';
     const defs = svgEl('defs');
     elementsGroup.appendChild(defs);
+    const candidates = [];
     for (const el of orderedElements()) {
       if (el.kind === 'station') {
         if (!stationVisible(el)) continue;
         const marker = renderStation(el);
         if (marker) elementsGroup.appendChild(marker);
+        if (el.name && el.showName !== false && state.showStationNames) {
+          candidates.push({ type: 'station', el: el, priority: 20 });
+        }
         continue;
       }
       if (!elementVisible(el)) continue;
@@ -769,9 +823,11 @@
         }
         continue;
       }
+      const isRegion = el.kind === 'area' && el.variant === 'region';
+      const showShape = !isRegion || state.tool === 'region';
       if (el.kind === 'line') {
         elementsGroup.appendChild(renderLineSegments(el, selected));
-      } else {
+      } else if (showShape) {
         const path = svgEl('path', {
           d: pointsToPath(el.points, true),
           class: 'el area-' + el.variant + selected,
@@ -781,52 +837,145 @@
         elementsGroup.appendChild(path);
         if (el.variant === 'publicBuilding') {
           const c0 = G.polygonCentroid(el.points);
-          const icon = svgEl('text', {
-            x: c0.x,
-            y: c0.y,
-            class: 'area-icon',
-            'text-anchor': 'middle',
-            'dominant-baseline': 'central',
-          });
-          icon.textContent = BUILDING_ICONS[el.buildingType || 'sonstiges'] || '🏛️';
-          elementsGroup.appendChild(icon);
+          const iconText = BUILDING_ICONS[el.buildingType || 'sonstiges'] || '';
+          if (iconText) {
+            const icon = svgEl('text', {
+              x: c0.x,
+              y: c0.y,
+              class: 'area-icon',
+              'text-anchor': 'middle',
+              'dominant-baseline': 'central',
+            });
+            icon.textContent = iconText;
+            elementsGroup.appendChild(icon);
+          }
         }
       }
-      if (!state.showLabels || !el.name) continue;
-      if (el.kind === 'line' && ['highway', 'nationalRoad', 'federalRoad'].includes(el.variant)) {
-        elementsGroup.appendChild(renderShield(el));
-      } else if (el.kind === 'line') {
-        const labelPoints = G.orientLabelPoints(el.points);
-        const pathId = 'label-path-' + el.id;
-        defs.appendChild(svgEl('path', { id: pathId, d: pointsToPath(labelPoints, false) }));
-        const text = svgEl('text', { class: 'el-label', 'font-size': state.settings.labelSize });
-        const textPath = svgEl('textPath', {
-          href: '#' + pathId,
-          startOffset: '50%',
-          'text-anchor': 'middle',
+      if (el.kind === 'line' && el.name && state.showLabels) {
+        const shield = ['highway', 'nationalRoad', 'federalRoad'].includes(el.variant);
+        candidates.push({
+          type: shield ? 'shield' : 'line',
+          el: el,
+          priority: LABEL_PRIORITY[el.variant] || 7,
         });
-        textPath.textContent = el.name;
-        text.appendChild(textPath);
-        elementsGroup.appendChild(text);
-      } else if (el.kind === 'area') {
-        const c = G.polygonCentroid(el.points);
-        const t = svgEl('text', {
-          x: c.x,
-          y: el.variant === 'publicBuilding' ? c.y + 16 : c.y,
-          class: 'el-label area-label',
-          'text-anchor': 'middle',
-          'font-size': state.settings.areaLabelSize,
-        });
-        t.textContent = el.name;
-        const bounds = G.polygonBounds(el.points);
-        const maxW = (bounds.maxX - bounds.minX) * 0.9;
-        const estW = el.name.length * state.settings.areaLabelSize * 0.6;
-        if (maxW > 0 && estW > maxW) {
-          t.setAttribute('textLength', maxW);
-          t.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+      } else if (el.kind === 'area' && el.name) {
+        if (isRegion) {
+          if (state.tool === 'region' || state.view.k <= REGION_NAME_MAX_ZOOM) {
+            candidates.push({ type: 'area', el: el, priority: 15 });
+          }
+        } else if (state.showLabels) {
+          candidates.push({ type: 'area', el: el, priority: 10 });
         }
-        elementsGroup.appendChild(t);
       }
+    }
+    placeLabels(candidates, defs);
+  }
+
+  function labelCandidateRect(c) {
+    const el = c.el;
+    if (c.type === 'shield') {
+      const pos = labelPosition(el.points);
+      const w = 20 + el.name.length * 7;
+      const h = 18;
+      return { x: pos.x - w / 2, y: pos.y - h / 2, w: w, h: h };
+    }
+    if (c.type === 'line') {
+      const pos = labelPosition(el.points);
+      const fs = state.settings.labelSize;
+      const w = el.name.length * fs * 0.6;
+      const h = fs * 1.3;
+      return { x: pos.x - w / 2, y: pos.y - h / 2, w: w, h: h };
+    }
+    if (c.type === 'area') {
+      const cen = G.polygonCentroid(el.points);
+      const fs = state.settings.areaLabelSize;
+      const w = el.name.length * fs * 0.6;
+      const h = fs * 1.3;
+      const y = el.variant === 'publicBuilding' ? cen.y + 16 : cen.y;
+      return { x: cen.x - w / 2, y: y - h / 2, w: w, h: h };
+    }
+    if (c.type === 'station') {
+      const pos = stationPosition(el);
+      if (!pos) return null;
+      const fs = 10;
+      const w = el.name.length * fs * 0.6;
+      const h = fs * 1.3;
+      return { x: pos.x + 8, y: pos.y - 8 - h, w: w, h: h };
+    }
+    return null;
+  }
+
+  function labelsOverlap(a, b) {
+    const p = 2;
+    return a.x < b.x + b.w + p && a.x + a.w + p > b.x && a.y < b.y + b.h + p && a.y + a.h + p > b.y;
+  }
+
+  function placeLabels(candidates, defs) {
+    const placed = [];
+    const k = state.view.k;
+    const sorted = candidates.slice().sort((a, b) => a.priority - b.priority);
+    for (const c of sorted) {
+      if (c.type === 'line' || c.type === 'shield') {
+        if (k < (LABEL_MIN_ZOOM[c.el.variant] || 0)) continue;
+      } else if (c.type === 'area') {
+        if (c.el.variant !== 'region' && k < AREA_LABEL_MIN_ZOOM) continue;
+      } else if (c.type === 'station') {
+        if (k < STATION_LABEL_MIN_ZOOM) continue;
+      }
+      const rect = labelCandidateRect(c);
+      if (rect && placed.some((r) => labelsOverlap(r, rect))) continue;
+      if (rect) placed.push(rect);
+      renderLabelCandidate(c, defs);
+    }
+  }
+
+  function renderLabelCandidate(c, defs) {
+    const el = c.el;
+    if (c.type === 'shield') {
+      elementsGroup.appendChild(renderShield(el));
+      return;
+    }
+    if (c.type === 'line') {
+      const labelPoints = G.orientLabelPoints(el.points);
+      const pathId = 'label-path-' + el.id;
+      defs.appendChild(svgEl('path', { id: pathId, d: pointsToPath(labelPoints, false) }));
+      const text = svgEl('text', { class: 'el-label', 'font-size': state.settings.labelSize });
+      const textPath = svgEl('textPath', {
+        href: '#' + pathId,
+        startOffset: '50%',
+        'text-anchor': 'middle',
+      });
+      textPath.textContent = el.name;
+      text.appendChild(textPath);
+      elementsGroup.appendChild(text);
+      return;
+    }
+    if (c.type === 'area') {
+      const cen = G.polygonCentroid(el.points);
+      const t = svgEl('text', {
+        x: cen.x,
+        y: el.variant === 'publicBuilding' ? cen.y + 16 : cen.y,
+        class: 'el-label area-label',
+        'text-anchor': 'middle',
+        'font-size': state.settings.areaLabelSize,
+      });
+      t.textContent = el.name;
+      const bounds = G.polygonBounds(el.points);
+      const maxW = (bounds.maxX - bounds.minX) * 0.9;
+      const estW = el.name.length * state.settings.areaLabelSize * 0.6;
+      if (maxW > 0 && estW > maxW) {
+        t.setAttribute('textLength', maxW);
+        t.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+      }
+      elementsGroup.appendChild(t);
+      return;
+    }
+    if (c.type === 'station') {
+      const pos = stationPosition(el);
+      if (!pos) return;
+      const label = svgEl('text', { x: pos.x + 8, y: pos.y - 8, class: 'station-label' });
+      label.textContent = el.name;
+      elementsGroup.appendChild(label);
     }
   }
 
@@ -1778,7 +1927,7 @@
       btn.classList.toggle('active', btn.dataset.tool === tool);
     });
     svg.classList.toggle('panning', tool === 'pan');
-    const drawing = tool === 'line' || tool === 'area';
+    const drawing = tool === 'line' || tool === 'area' || tool === 'region';
     $('draw-options').style.display = drawing ? '' : 'none';
     $('line-variant-row').style.display = tool === 'line' ? '' : 'none';
     $('area-variant-row').style.display = tool === 'area' ? '' : 'none';
@@ -1796,23 +1945,18 @@
         variant: state.lineVariant,
         name: state.currentName,
         color: state.pendingColor || null,
-        layerIds: S.withParents(
-          [S.defaultLayerFor({ kind: 'line', variant: state.lineVariant }) || 'roads'],
-          state.project.layers
-        ),
+        layerIds: S.withParents([defaultLayerId('line', state.lineVariant)], state.project.layers),
         points: pts,
         segments: pts.slice(0, -1).map(() => ({})),
       };
-    } else if (state.tool === 'area' && pts.length >= 3) {
+    } else if ((state.tool === 'area' || state.tool === 'region') && pts.length >= 3) {
+      const variant = state.tool === 'region' ? 'region' : state.areaVariant;
       created = {
         id: S.generateId('e'),
         kind: 'area',
-        variant: state.areaVariant,
+        variant: variant,
         name: state.currentName,
-        layerIds: S.withParents(
-          [S.defaultLayerFor({ kind: 'area', variant: state.areaVariant }) || 'areas'],
-          state.project.layers
-        ),
+        layerIds: S.withParents([defaultLayerId('area', variant)], state.project.layers),
         points: pts,
       };
     }
@@ -2253,13 +2397,13 @@
       return;
     }
 
-    if (state.tool === 'line' || state.tool === 'area') {
+    if (state.tool === 'line' || state.tool === 'area' || state.tool === 'region') {
       if (state.branchPicking) {
         handleBranchPick(world);
         return;
       }
       if (
-        state.tool === 'area' &&
+        (state.tool === 'area' || state.tool === 'region') &&
         state.draft.length >= 3 &&
         G.dist(world, state.draft[0]) <= 8 / state.view.k
       ) {
@@ -2381,7 +2525,7 @@
   }
 
   function onDoubleClick(evt) {
-    if (state.tool === 'line' || state.tool === 'area') {
+    if (state.tool === 'line' || state.tool === 'area' || state.tool === 'region') {
       finishDraft();
       return;
     }
@@ -2411,6 +2555,7 @@
     state.view.y = py - (py - state.view.y) * ratio;
     state.view.k = newK;
     updateView();
+    renderElements();
     renderOverlay();
     updateScaleBar();
   }
@@ -2487,7 +2632,7 @@
       }
       return;
     }
-    const shortcuts = { v: 'select', l: 'line', a: 'area', m: 'measure', h: 'pan', n: 'node', b: 'station' };
+    const shortcuts = { v: 'select', l: 'line', a: 'area', m: 'measure', h: 'pan', n: 'node', b: 'station', g: 'region' };
     const tool = shortcuts[evt.key.toLowerCase()];
     if (tool) setTool(tool);
   }
@@ -2511,6 +2656,7 @@
 
     const areaSelect = $('draw-area-variant');
     for (const v of AREA_VARIANTS) {
+      if (v.id === 'region') continue;
       const opt = document.createElement('option');
       opt.value = v.id;
       opt.textContent = v.label;

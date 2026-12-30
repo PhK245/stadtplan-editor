@@ -2,7 +2,7 @@
 
 Offline-Webanwendung zum Erstellen und Bearbeiten von Stadt-, Dorf- und Gemeindeplänen.
 Läuft komplett lokal im Browser – ohne Internetverbindung und ohne Installation.
-Version wird oben links in der App angezeigt (aktuell v1.3.0).
+Version wird oben links in der App angezeigt (aktuell v1.4.0).
 
 ## Einstellungen (⚙ oben)
 
@@ -60,14 +60,25 @@ Nach der Kalibrierung werden alle Breiten in realen Metern dargestellt.
   Stationen sind **benennbar**; Namensanzeige **lokal** (pro Station) und
   **global** (Ansicht → Stationsnamen) schaltbar.
 
-## Flächen und Messwerkzeug
+## Flächen, Verwaltungsgebiete und Messwerkzeug
 
 Typen: Park, **Wald (dunkelgrün)**, Gewässer, **Öffentliches Gebäude (orange)**,
-Platz, andere Fläche. Öffentliche Gebäude haben **Typen mit Symbolen**
-(Rathaus 🏛️, Schule 🏫, Krankenhaus 🏥, Stadion 🏟️), die in der Fläche
-angezeigt werden. Eigene Farbe pro Objekt (Linien und Flächen).
+Platz, andere Fläche. **Flächen haben keine Rahmen** und liegen immer
+**hinter den Linien** (Straßen über Plätzen). Öffentliche Gebäude haben
+**Typen mit Symbolen** (Rathaus 🏛️, Schule 🏫, Krankenhaus 🏥, Stadion 🏟️);
+**Sonstiges ohne Symbol**. Eigene Farbe pro Objekt (Linien und Flächen).
 Flächen-Namen werden bei zu wenig Platz in die Form hineingezogen;
 Flächen schließen per Doppelklick/Enter **oder Klick auf den Startpunkt**.
+
+**Modus Verwaltung (G)**: Zeichnet Gebiets-Grenzen (Polygon) mit Namen.
+Die **Grenzen sind nur in diesem Modus sichtbar**; in der Normalansicht
+erscheinen die Gebiets-Namen nur bei **sehr starkem Herauszoomen** (nur Namen,
+keine Grenzen).
+
+**Namen & Zoom**: Überlappende Namen werden ausgeblendet, damit alles lesbar
+bleibt (wichtigste Straßen zuerst). Beim **Herauszoomen** verschwinden zuerst
+Namen kleinerer Straßen (Gasse, Seitenstraße) und später Flächen-/Stations-
+Namen; Hauptstraßen, National-/Bundesstraßen und Autobahnen bleiben.
 
 **Messen**: 2 Klicks = Distanz, ab 3 Klicks = **Flächeninhalt** (m²/km²);
 Doppelklick/Enter beendet die Messung.

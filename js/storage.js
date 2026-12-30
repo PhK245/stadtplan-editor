@@ -52,6 +52,7 @@
     publicBuilding: 'publicBuildings',
     square: 'areas',
     other: 'areas',
+    region: 'admin',
   };
 
   function generateId(prefix) {
