@@ -81,6 +81,24 @@ test('pointToSegmentDistance: Punkt auf der Strecke', () => {
   approx(d, 0);
 });
 
+test('closestPointOnSegment: Projektion mittig', () => {
+  const p = G.closestPointOnSegment({ x: 5, y: 5 }, { x: 0, y: 0 }, { x: 10, y: 0 });
+  approx(p.x, 5);
+  approx(p.y, 0);
+});
+
+test('closestPointOnSegment: klemmt am Endpunkt', () => {
+  const p = G.closestPointOnSegment({ x: 15, y: 0 }, { x: 0, y: 0 }, { x: 10, y: 0 });
+  approx(p.x, 10);
+  approx(p.y, 0);
+});
+
+test('closestPointOnSegment: klemmt am Anfang', () => {
+  const p = G.closestPointOnSegment({ x: -5, y: 5 }, { x: 0, y: 0 }, { x: 10, y: 0 });
+  approx(p.x, 0);
+  approx(p.y, 0);
+});
+
 test('pointInPolygon: innen und ausserhalb', () => {
   const square = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }];
   assert.strictEqual(G.pointInPolygon({ x: 5, y: 5 }, square), true);
@@ -97,6 +115,63 @@ test('pointInPolygon: konkaven Polygon', () => {
   assert.strictEqual(G.pointInPolygon({ x: 5, y: 8 }, concave), false);
 });
 
+test('polygonCentroid: Quadrat', () => {
+  const square = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 10, y: 10 }, { x: 0, y: 10 }];
+  const c = G.polygonCentroid(square);
+  approx(c.x, 5);
+  approx(c.y, 5);
+});
+
+test('polygonCentroid: Dreieck', () => {
+  const tri = [{ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 0, y: 10 }];
+  const c = G.polygonCentroid(tri);
+  approx(c.x, 10 / 3);
+  approx(c.y, 10 / 3);
+});
+
+test('polygonCentroid: degeneriert nutzt Mittelwert', () => {
+  const line = [{ x: 0, y: 0 }, { x: 10, y: 0 }];
+  const c = G.polygonCentroid(line);
+  approx(c.x, 5);
+  approx(c.y, 0);
+});
+
+test('orientLabelPoints: links-nach-rechts bleibt', () => {
+  const pts = [{ x: 0, y: 0 }, { x: 10, y: 0 }];
+  const out = G.orientLabelPoints(pts);
+  assert.strictEqual(out[0].x, 0);
+});
+
+test('orientLabelPoints: rechts-nach-links wird gedreht', () => {
+  const pts = [{ x: 0, y: 0 }, { x: -10, y: 0 }];
+  const out = G.orientLabelPoints(pts);
+  assert.strictEqual(out[0].x, -10);
+});
+
+test('orientLabelPoints: senkrecht von oben nach unten bleibt', () => {
+  const pts = [{ x: 0, y: 0 }, { x: 0, y: 10 }];
+  const out = G.orientLabelPoints(pts);
+  assert.strictEqual(out[0].y, 0);
+});
+
+test('orientLabelPoints: senkrecht von unten nach oben wird gedreht', () => {
+  const pts = [{ x: 0, y: 10 }, { x: 0, y: 0 }];
+  const out = G.orientLabelPoints(pts);
+  assert.strictEqual(out[0].y, 0);
+});
+
+test('orientLabelPoints: schraeg links-unten wird gedreht', () => {
+  const pts = [{ x: 0, y: 0 }, { x: -10, y: 10 }];
+  const out = G.orientLabelPoints(pts);
+  assert.strictEqual(out[0].x, -10);
+});
+
+test('orientLabelPoints: schraeg rechts-oben bleibt', () => {
+  const pts = [{ x: 0, y: 10 }, { x: 10, y: 0 }];
+  const out = G.orientLabelPoints(pts);
+  assert.strictEqual(out[0].x, 0);
+});
+
 test('hitElement: Linie nah und fern', () => {
   const line = { kind: 'line', points: [{ x: 0, y: 0 }, { x: 10, y: 0 }] };
   assert.strictEqual(G.hitElement(line, { x: 5, y: 2 }, 3), true);
@@ -111,6 +186,12 @@ test('hitElement: Flaeche innen, aussen und am Rand', () => {
   assert.strictEqual(G.hitElement(area, { x: 5, y: 5 }, 1), true);
   assert.strictEqual(G.hitElement(area, { x: 20, y: 20 }, 1), false);
   assert.strictEqual(G.hitElement(area, { x: 5, y: -0.5 }, 1), true);
+});
+
+test('hitElement: Knoten nah und fern', () => {
+  const node = { kind: 'node', points: [{ x: 5, y: 5 }] };
+  assert.strictEqual(G.hitElement(node, { x: 6, y: 5 }, 1), true);
+  assert.strictEqual(G.hitElement(node, { x: 20, y: 20 }, 1), false);
 });
 
 test('makeScale: Meter pro Einheit', () => {
