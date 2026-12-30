@@ -5,29 +5,53 @@
   const PROJECT_PREFIX = 'stadtplan-editor.project.';
 
   const DEFAULT_LAYERS = [
-    { id: 'roads', name: 'Straßen', visible: true, parentId: null, color: '#1e88e5', system: true },
-    { id: 'roads-highway', name: 'Autobahnen', visible: true, parentId: 'roads', color: '#14477b', system: true },
-    { id: 'roads-main', name: 'Hauptstraßen', visible: true, parentId: 'roads', color: '#616161', system: true },
-    { id: 'roads-side', name: 'Nebenstraßen', visible: true, parentId: 'roads', color: '#9e9e9e', system: true },
-    { id: 'rail', name: 'Schienen', visible: true, parentId: null, color: '#8e44ad', system: true },
-    { id: 'rail-railway', name: 'Eisenbahn', visible: true, parentId: 'rail', color: '#000000', system: true },
-    { id: 'rail-tram', name: 'Straßenbahn', visible: true, parentId: 'rail', color: '#ab47bc', system: true },
-    { id: 'water', name: 'Gewässer', visible: true, parentId: null, color: '#42a5f5', system: true },
-    { id: 'water-river', name: 'Flüsse', visible: true, parentId: 'water', color: '#1e88e5', system: true },
-    { id: 'areas', name: 'Flächen', visible: true, parentId: null, color: '#66bb6a', system: false },
-    { id: 'admin', name: 'Verwaltung', visible: true, parentId: null, color: '#ff9800', system: false },
-    { id: 'transit', name: 'ÖPNV', visible: true, parentId: null, color: '#00acc1', system: false },
+    { id: 'roads', name: 'Straßen', icon: '🛣️', color: '#1e88e5', system: true, parentId: null },
+    { id: 'roads-highway', name: 'Autobahnen', icon: '🚗', color: '#14477b', system: true, parentId: 'roads' },
+    { id: 'roads-main', name: 'Hauptstraßen', icon: '🚙', color: '#616161', system: true, parentId: 'roads' },
+    { id: 'roads-side', name: 'Nebenstraßen', icon: '🚲', color: '#9e9e9e', system: true, parentId: 'roads' },
+    { id: 'roads-national', name: 'Nationalstraßen', icon: '🚐', color: '#f9a825', system: true, parentId: 'roads' },
+    { id: 'rail', name: 'Schienen', icon: '🛤️', color: '#8e44ad', system: true, parentId: null },
+    { id: 'rail-railway', name: 'Eisenbahn', icon: '🚂', color: '#000000', system: true, parentId: 'rail' },
+    { id: 'rail-tram', name: 'Straßenbahn', icon: '🚋', color: '#ab47bc', system: true, parentId: 'rail' },
+    { id: 'rail-ubahn', name: 'U-Bahn', icon: '🚇', color: '#6d4c41', system: true, parentId: 'rail' },
+    { id: 'rail-bus', name: 'Bus', icon: '🚌', color: '#1565c0', system: true, parentId: 'rail' },
+    { id: 'environment', name: 'Umwelt', icon: '🌿', color: '#66bb6a', system: true, parentId: null },
+    { id: 'env-forest', name: 'Wald', icon: '🌲', color: '#2e7d32', system: true, parentId: 'environment' },
+    { id: 'env-park', name: 'Park', icon: '🌳', color: '#66bb6a', system: true, parentId: 'environment' },
+    { id: 'env-water', name: 'Gewässer', icon: '💧', color: '#42a5f5', system: true, parentId: 'environment' },
+    { id: 'publicBuildings', name: 'Öffentliche Gebäude', icon: '🏛️', color: '#fb8c00', system: true, parentId: null },
   ];
 
-  const VARIANT_LAYER = {
+  const CUSTOM_DEFAULT_LAYERS = [
+    { id: 'areas', name: 'Flächen', icon: '🔹', color: '#90a4ae', system: false, parentId: null },
+    { id: 'admin', name: 'Verwaltung', icon: '🔹', color: '#ff9800', system: false, parentId: null },
+    { id: 'transit', name: 'ÖPNV', icon: '🔹', color: '#00acc1', system: false, parentId: null },
+  ];
+
+  const DROPPED_OLD_LAYERS = ['water', 'water-river'];
+
+  const LINE_LAYER = {
     alley: 'roads-side',
     street: 'roads-side',
     mainRoad: 'roads-main',
+    nationalRoad: 'roads-national',
+    federalRoad: 'roads-national',
     highway: 'roads-highway',
     tram: 'rail-tram',
     railway: 'rail-railway',
-    river: 'water-river',
+    ubahn: 'rail-ubahn',
+    bus: 'rail-bus',
+    river: 'env-water',
     other: 'roads',
+  };
+
+  const AREA_LAYER = {
+    park: 'env-park',
+    forest: 'env-forest',
+    water: 'env-water',
+    publicBuilding: 'publicBuildings',
+    square: 'areas',
+    other: 'areas',
   };
 
   function generateId(prefix) {
@@ -39,9 +63,10 @@
   }
 
   function defaultLayerFor(element) {
-    if (element.kind === 'line') return VARIANT_LAYER[element.variant] || 'roads';
-    if (element.kind === 'area') return 'areas';
+    if (element.kind === 'line') return LINE_LAYER[element.variant] || 'roads';
+    if (element.kind === 'area') return AREA_LAYER[element.variant] || 'areas';
     if (element.kind === 'node') return 'roads';
+    if (element.kind === 'station') return 'rail';
     return null;
   }
 
@@ -50,18 +75,18 @@
     for (const def of DEFAULT_LAYERS) {
       const existing = p.layers.find((l) => l.id === def.id);
       if (existing) {
-        if (existing.parentId === undefined) existing.parentId = def.parentId;
-        if (!existing.color) existing.color = def.color;
-        if (existing.system === undefined) existing.system = def.system;
-        if (existing.visible === undefined) existing.visible = true;
-        if (!existing.name) existing.name = def.name;
+        for (const key of ['name', 'icon', 'color', 'system', 'parentId', 'visible']) {
+          if (existing[key] === undefined) existing[key] = def[key];
+        }
       } else {
-        p.layers.push({ ...def });
+        p.layers.push({ ...def, visible: true });
       }
     }
+    p.layers = p.layers.filter((l) => !DROPPED_OLD_LAYERS.includes(l.id));
     for (const l of p.layers) {
       if (l.parentId === undefined) l.parentId = null;
       if (!l.color) l.color = '#78909c';
+      if (!l.icon) l.icon = '🔹';
       if (l.system === undefined) l.system = false;
       if (l.visible === undefined) l.visible = true;
       if (!l.name) l.name = l.id;
@@ -71,6 +96,18 @@
       if (!Array.isArray(el.layerIds)) {
         el.layerIds = [el.layerId || defaultLayerFor(el) || 'roads'];
       }
+      el.layerIds = el.layerIds
+        .map((id) => {
+          if (DROPPED_OLD_LAYERS.includes(id)) return defaultLayerFor(el) || 'roads';
+          if (
+            id === 'areas' &&
+            ['park', 'water', 'forest', 'publicBuilding'].includes(el.variant)
+          ) {
+            return defaultLayerFor(el);
+          }
+          return id;
+        })
+        .filter((id, idx, arr) => arr.indexOf(id) === idx);
       if (el.kind === 'line') {
         const n = el.points.length - 1;
         if (!Array.isArray(el.segments)) el.segments = [];
@@ -80,7 +117,9 @@
       if (el.kind === 'node') {
         if (!el.nodeType) el.nodeType = 'junction';
         if (el.connected === undefined) el.connected = true;
+        if (!el.roundaboutVariant) el.roundaboutVariant = 'street';
       }
+      if (el.kind === 'station' && !el.stationType) el.stationType = 'bahnhof';
     }
     if (p.background && p.background.sizePercent === undefined) p.background.sizePercent = 100;
     if (!p.scale) p.scale = { calibrated: false, metersPerUnit: null };
@@ -144,7 +183,7 @@
       updatedAt: ts,
       scale: { calibrated: false, metersPerUnit: null },
       background: null,
-      layers: DEFAULT_LAYERS.map((l) => ({ ...l })),
+      layers: [...DEFAULT_LAYERS, ...CUSTOM_DEFAULT_LAYERS].map((l) => ({ ...l, visible: true })),
       elements: [],
     };
   }

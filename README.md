@@ -2,103 +2,94 @@
 
 Offline-Webanwendung zum Erstellen und Bearbeiten von Stadt-, Dorf- und Gemeindeplänen.
 Läuft komplett lokal im Browser – ohne Internetverbindung und ohne Installation.
-Version wird oben links in der App angezeigt.
+Version wird oben links in der App angezeigt (aktuell v1.2.0).
 
-## Funktionen
+## Ebenen-System
 
-- Leere Leinwand, mehrere Projekte (Karten) verwaltbar
-- Linien-Typen: Gasse, Seitenstraße, Hauptstraße, Autobahn (dunkelblau, dick, mit
-  Namensschild für die Autobahnnummer), Straßenbahn, Eisenbahn (schwarz-weiß),
-  Fluss, andere Linie
-- Flächen: Parks, Plätze, Gewässer
-- **Abschnitte pro Linie**: zwischen zwei Punkten liegt ein editierbarer Abschnitt –
-  pro Abschnitt ein-/ausschaltbar: **Tunnel** (verblasst), **Gleizahl** (Eisenbahn)
-  und **eigene Breite in Metern**
-- **Reale Breiten nach Kalibrierung**: Alle Linienstärken orientieren sich an der
-  kalibrierten Länge und stehen zueinander in realer Relation:
+**Feste Ebenen (🔒, nicht löschbar):**
+- Straßen → Autobahnen, Hauptstraßen, Nebenstraßen, Nationalstraßen
+- Schienen → Eisenbahn, Straßenbahn, U-Bahn, Bus
+- Umwelt → Wald, Park, Gewässer
+- Öffentliche Gebäude
 
-  | Typ | Breite |
-  | --- | --- |
-  | Gasse | 4 m |
-  | Seitenstraße | 7 m |
-  | Hauptstraße | 12 m |
-  | Autobahn | 32 m |
-  | Straßenbahn | 3 m |
-  | Eisenbahn | 1,435 m (Normalspur) × Gleise + 2 m |
-  | Fluss | 8 m |
+**Eigene Ebenen:** frei anlegbar, auch als Unterebenen (Dialog „Ebene hinzufügen …“),
+mit Name, oberer Ebene, Farbe und Symbol. Im Menü unter „Eigene Ebenen“ getrennt.
 
-  Ohne Kalibrierung werden Pixel-Breiten verwendet. Pro Abschnitt kann die Breite
-  überschrieben werden (Feld „Breite (m)", leer = Standard des Typs).
-- **Ebenen-Baum mit Unterebenen**: Straßen → Autobahnen / Hauptstraßen / Nebenstraßen,
-  Schienen → Eisenbahn / Straßenbahn, Gewässer → Flüsse. Unterebenen sind im Menü
-  einklappbar; das Ausblenden einer Ebene vererbt sich auf die Unterebenen.
-  Standardsbenen (Straßen, Schienen, Gewässer inklusive Unterebenen) sind nicht löschbar.
-- **Automatische Ebenen-Zuordnung nach Typ** (z. B. Autobahn → Straßen/Autobahnen,
-  Fluss → Gewässer/Flüsse); manuell änderbar. Objekte können **mehreren Ebenen**
-  gleichzeitig zugeordnet werden (checkboxen im Attribut-Menü). Ein Objekt ist sichtbar,
-  wenn alle seine Ebenen sichtbar sind.
-- **Ebenen-Farben** nur für die Menü-Übersicht (Farbfeld pro Ebene)
-- **Knoten** (Verknüpfungspunkte): Kreuzung oder **Kreisverkehr** (ringförmig
-  dargestellt); Schalter „Linien treffen sich wirklich" – bei Nein gestrichelter
-  Marker (z. B. Brücke über Straße)
-- **Verzweigungen**: In den Attributen einer Linie „Verzweigung starten …", dann auf
-  der Linie klicken – die neue Linie beginnt an einem neu eingefügten Punkt
-- Straßennamen laufen entlang der Linie in Leserrichtung (auch senkrecht),
-  Flächen-Namen in der Flächenmitte – beide per Schalter ausblendbar
-- Undo/Redo (Strg+Z / Strg+Y), Punkteraster, Rechtsklick/Leertaste zum Verschieben
-- Alle Elemente bearbeitbar: verschieben, Eckpunkte ziehen, per Doppelklick mittig
-  Punkte einfügen, einzelne Punkte mit Entf löschen
-- Maßstab in Metern: Kalibrierung, Längenanzeige, Maßstabsbalken, Messwerkzeug
-- Hintergrundbild importieren mit **Deckkraft und Größe** einstellbar
-- Export: JSON-Projektdatei, **PNG**, **SVG** und **PDF** (über den Druckdialog:
-  „Als PDF speichern" wählen)
-- Textmarkierung in der Karte ist deaktiviert
+- Sortierung mit ▲▼ (Menü und Karten-Darstellung)
+- Symbole und Farben pro Ebene (Farben nur für die Menü-Übersicht)
+- Automatische Zuordnung nach Typ beim Zeichnen **und beim Ändern des Typs**
+  (feste Ebenen werden mitgezogen, eigene Zuordnungen bleiben)
+- Objekte können mehreren Ebenen gleichzeitig zugeordnet sein
+- Ein Objekt ist sichtbar, wenn alle seine Ebenen sichtbar sind;
+  Ausblenden einer Ebene vererbt sich auf Unterebenen
+
+## Linien und Breiten
+
+Typen: Gasse, Seitenstraße, Hauptstraße, Nationalstraße, Bundesstraße (beide
+gelb-orange mit Nummern-Schild), Autobahn (dunkelblau, dick, Schild),
+Straßenbahn, Eisenbahn (schwarz-weiß), U-Bahn, Bus, Fluss, andere Linie.
+
+**Pro Abschnitt editierbar** (Attribut-Menü, unten, standardmäßig eingeklappt,
+Ausklappbar; Abschnitte auch im geklappten Zustand per Checkbox für die
+Stapelbearbeitung auswählbar):
+- Tunnel (verblasst)
+- **Spuren** (Straßen, Standard 2): Breite = Spuren × Typ-Breite pro Spur
+- **Gleise** (Eisenbahn/U-Bahn): Breite = 1,435 m (Normalspur) × Gleise + 2 m
+- Eigene **Breite in Metern** (leer = Standard)
+- Stapelwerkzeuge: Tunnel setzen/entfernen, Spuren/Gleise/Breite für alle
+  ausgewählten Abschnitte setzen
+
+Nach der Kalibrierung werden alle Breiten in realen Metern dargestellt.
+
+## Knoten, Kreuzungen und Stationen
+
+- **Automatische Kreuzungserkennung**: graue Punkte an Linie-Schnittstellen;
+  anklicken wandelt sie in bearbeitbare Knoten um (Kreuzung/Kreisverkehr,
+  Schalter „Linien treffen sich wirklich“)
+- **Kreisverkehr** als Ring im Stil eines wählbaren Linientyps
+- **Bahnhöfe** (Werkzeug B): auf Schienen-Linien setzen, Typen Bahnhof,
+  Haltepunkt, U-Bahnhof (blaues „U“); mit der Linie verbunden (folgen beim
+  Bewegen, verschiebbar entlang der Linie); global ein-/ausblendbar
+
+## Flächen und Messwerkzeug
+
+Typen: Park, **Wald (dunkelgrün)**, Gewässer, **Öffentliches Gebäude (orange)**,
+Platz, andere Fläche. Eigene Farbe pro Objekt (Linien und Flächen).
+Flächen schließen per Doppelklick/Enter **oder Klick auf den Startpunkt**.
+
+**Messen**: 2 Klicks = Distanz, ab 3 Klicks = **Flächeninhalt** (m²/km²);
+Doppelklick/Enter beendet die Messung.
+
+## Übrige Funktionen
+
+- Attribut-Menü rechts: Info-Block oben (Länge bzw. Flächeninhalt, eingefärbt
+  mit der festen Ebenentype), Abschnitte ganz unten
+- Undo/Redo (Strg+Z / Strg+Y), Punkteraster (passt sich dem Zoom an),
+  Namen entlang der Linien in Leserrichtung, Flächen-Namen in der Mitte
+- Verzweigungen übernehmen Attribute der Ausgangslinie (Typ, Name, Farbe)
+- Hintergrundbild mit Deckkraft und Größe; Export als JSON, PNG, SVG, PDF
+  (Druckdialog → „Als PDF speichern“)
+- Textmarkierung deaktiviert; Version oben links
 
 ## Nutzung
 
 `index.html` im Browser öffnen (Doppelklick reicht, kein Server nötig).
-Das Werkzeug-Menü steht links, das Attribut-Menü (Auswahl) rechts.
-
-### Werkzeuge
-
-- **Auswählen (V)**: Element verschieben, Eckpunkte ziehen. Eckpunkt + `Entf` löscht
-  nur den Punkt; Doppelklick auf Linie/Fläche fügt mittig einen Punkt ein;
-  `Entf` ohne Punkt löscht das Element.
-- **Linie (L)**: Klicks setzen Punkte, **Doppelklick/Enter** beendet. Name und Typ
-  bleiben für die nächste Linie erhalten.
-- **Fläche (A)**, **Knoten (N)**, **Messen (M)**, **Verschieben (H)**
-- **Strg+Z / Strg+Y**: Rückgängig / Wiederholen.
-
-### Abschnitte bearbeiten
-
-Linie anklicken → im Attribut-Menü rechts erscheinen alle Abschnitte mit:
-Tunnel-Schalter, Gleizahl (Eisenbahn) und optionaler Breite in Metern.
+Werkzeuge links, Attribute rechts.
 
 ### Maßstab kalibrieren
 
 1. „Maßstab kalibrieren …" und bekannte Entfernung in Metern eingeben.
-2. Zwei entsprechende Punkte auf der Karte anklicken.
-
-Danach werden Längen **und Linienstärken** in realen Metern angezeigt.
-
-### Hintergrund und Export
-
-- **Hintergrund → Bild laden**: Vorlage (Scan) als durchscheinende Unterlage,
-  Deckkraft und Größe per Regler einstellbar. PDF-Seiten können nicht direkt
-  importiert werden – wandle sie vorher in ein Bild um.
-- **SVG / PNG**: Bilddatei der Karte. **PDF**: öffnet den Druckdialog – dort
-  „Als PDF speichern" als Ziel wählen.
+2. Zwei entsprechende Punkte anklicken. Danach Längen **und Breiten** in Metern.
 
 ### Speicherung
 
-Projekte werden automatisch lokal im Browser gespeichert (Export als JSON zur
-Sicherung, Import auch auf anderen Computern).
+Automatisch lokal im Browser; Export/Import als JSON-Datei (auch für andere
+Computer). PDF-Seiten können nicht direkt als Hintergrund importiert werden –
+vorher in ein Bild umwandeln.
 
 ## Entwicklung
 
 Reines HTML/CSS/JavaScript ohne Build-Schritt und ohne externe Abhängigkeiten.
-
-Tests der Geometrie-Funktionen:
 
 ```bash
 node tests/geometry.test.js

@@ -37,6 +37,7 @@
           <button type="button" data-tool="line" class="tool" title="Taste L">Linie</button>
           <button type="button" data-tool="area" class="tool" title="Taste A">Fläche</button>
           <button type="button" data-tool="node" class="tool" title="Taste N">Knoten</button>
+          <button type="button" data-tool="station" class="tool" title="Taste B">Bahnhof</button>
           <button type="button" data-tool="measure" class="tool" title="Taste M">Messen</button>
           <button type="button" data-tool="pan" class="tool" title="Taste H, Leertaste oder rechte Maustaste">Verschieben</button>
         </div>
@@ -56,23 +57,26 @@
         <label class="checkbox">
           <input id="snap45" type="checkbox" checked> 45°-Raster
         </label>
-        <p class="hint-text">Doppelklick oder Enter beendet Linie/Fläche.
-          Der Name bleibt für die nächste Linie erhalten. Die Ebene wird
-          automatisch nach Typ zugeordnet.</p>
+        <p class="hint-text">Doppelklick oder Enter beendet Linie/Fläche; eine Fläche
+          schließt auch per Klick auf den Startpunkt. Die Ebene wird automatisch
+          nach Typ zugeordnet.</p>
       </section>
 
       <section>
         <h2>Ansicht</h2>
         <label class="checkbox"><input id="show-grid" type="checkbox"> Punkteraster</label>
         <label class="checkbox"><input id="show-labels" type="checkbox" checked> Namen anzeigen</label>
+        <label class="checkbox"><input id="show-auto-junctions" type="checkbox" checked> Kreuzungen automatisch</label>
+        <label class="checkbox"><input id="show-stations" type="checkbox" checked> Bahnhöfe/Haltepunkte</label>
+        <label class="checkbox"><input id="show-ubahn-stations" type="checkbox" checked> U-Bahnhöfe</label>
       </section>
 
       <section>
         <h2>Ebenen</h2>
         <ul id="layer-list"></ul>
-        <button id="layer-add" type="button">Ebene hinzufügen</button>
-        <p class="hint-text">Name per Doppelklick ändern, Farbfeld für Menü-Farbe.
-          ✕ löscht eigene Ebenen. Standardsbenen mit Unterebenen sind fix.</p>
+        <button id="layer-add" type="button">Ebene hinzufügen …</button>
+        <p class="hint-text">Doppelklick auf Namen: bearbeiten (auch Unterebenen,
+          Symbol, Farbe). ▲▼ sortiert. 🔒 = feste Ebene.</p>
       </section>
 
       <section>
@@ -120,6 +124,20 @@
   </div>
 
   <div id="print-area"></div>
+
+  <div id="modal-backdrop" hidden>
+    <div id="layer-modal" role="dialog" aria-modal="true">
+      <h3 id="layer-modal-title">Ebene</h3>
+      <label>Name <input id="lm-name" type="text"></label>
+      <label>Obere Ebene <select id="lm-parent"></select></label>
+      <label>Farbe <input id="lm-color" type="color"></label>
+      <label>Symbol <input id="lm-icon" type="text" maxlength="4"></label>
+      <div class="modal-actions">
+        <button id="lm-ok" type="button">OK</button>
+        <button id="lm-cancel" type="button">Abbrechen</button>
+      </div>
+    </div>
+  </div>
 
   <script src="js/geometry.js"></script>
   <script src="js/storage.js"></script>

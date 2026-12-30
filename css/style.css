@@ -484,6 +484,169 @@ input.layer-color {
   display: none;
 }
 
+.line-nationalRoad,
+.line-federalRoad {
+  stroke: #f9a825;
+  fill: none;
+}
+
+.line-ubahn {
+  stroke: #6d4c41;
+  fill: none;
+}
+
+.line-bus {
+  stroke: #1565c0;
+  stroke-dasharray: 8 4;
+  fill: none;
+}
+
+.area-forest {
+  fill: #2e7d32;
+  stroke: #1b5e20;
+  stroke-width: 1.5;
+}
+
+.area-publicBuilding {
+  fill: #fb8c00;
+  stroke: #e65100;
+  stroke-width: 1.5;
+}
+
+.node-roundabout-ring {
+  fill: #fff;
+}
+
+.station-bahnhof {
+  fill: #37474f;
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+
+.station-halt {
+  fill: #fff;
+  stroke: #37474f;
+  stroke-width: 2;
+}
+
+.station-ubahn {
+  fill: #1565c0;
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+
+.station-ubahn-text {
+  fill: #fff;
+  font-size: 9px;
+  font-weight: 700;
+  font-family: system-ui, sans-serif;
+  pointer-events: none;
+}
+
+.junction-auto {
+  fill: #90a4ae;
+  stroke: #fff;
+  stroke-width: 1;
+  cursor: pointer;
+}
+
+.measure-area {
+  fill: rgba(229, 57, 53, 0.15);
+  stroke: #e53935;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.info-block {
+  border-radius: 3px;
+}
+
+.layer-group-header {
+  font-weight: 600;
+  color: #666;
+  font-size: 12px;
+  padding: 6px 0 2px;
+}
+
+.layer-icon {
+  font-size: 14px;
+}
+
+.layer-move {
+  width: 18px;
+  padding: 0;
+  font-size: 9px;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.layer-lock {
+  font-size: 11px;
+}
+
+.segment-batch {
+  border: 1px dashed #bbb;
+  border-radius: 4px;
+  padding: 6px;
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.segment-batch label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+
+#modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+#modal-backdrop[hidden] {
+  display: none;
+}
+
+#layer-modal {
+  background: #fff;
+  padding: 16px;
+  border-radius: 6px;
+  width: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#layer-modal h3 {
+  margin: 0;
+}
+
+#layer-modal label {
+  display: block;
+  font-size: 13px;
+}
+
+#layer-modal input[type='text'],
+#layer-modal select {
+  width: 100%;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
 @media print {
   #topbar,
   #main,

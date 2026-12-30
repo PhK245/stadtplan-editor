@@ -4,53 +4,78 @@
   const G = window.Geometry;
   const S = window.Storage;
   const SVG_NS = 'http://www.w3.org/2000/svg';
-  const APP_VERSION = '1.1.0';
+  const APP_VERSION = '1.2.0';
 
   const LINE_VARIANTS = [
     { id: 'alley', label: 'Gasse' },
     { id: 'street', label: 'Seitenstraße' },
     { id: 'mainRoad', label: 'Hauptstraße' },
+    { id: 'nationalRoad', label: 'Nationalstraße' },
+    { id: 'federalRoad', label: 'Bundesstraße' },
     { id: 'highway', label: 'Autobahn' },
     { id: 'tram', label: 'Straßenbahn' },
     { id: 'railway', label: 'Eisenbahn' },
+    { id: 'ubahn', label: 'U-Bahn' },
+    { id: 'bus', label: 'Bus' },
     { id: 'river', label: 'Fluss' },
     { id: 'other', label: 'Andere Linie' },
   ];
   const AREA_VARIANTS = [
     { id: 'park', label: 'Park' },
-    { id: 'square', label: 'Platz' },
+    { id: 'forest', label: 'Wald' },
     { id: 'water', label: 'Gewässer' },
+    { id: 'publicBuilding', label: 'Öffentliches Gebäude' },
+    { id: 'square', label: 'Platz' },
     { id: 'other', label: 'Andere Fläche' },
   ];
 
-  const DEFAULT_WIDTH_M = {
-    alley: 4,
-    street: 7,
-    mainRoad: 12,
-    highway: 32,
-    tram: 3,
-    river: 8,
-    other: 5,
+  const LANE_WIDTH_M = {
+    alley: 2,
+    street: 3.5,
+    mainRoad: 6,
+    nationalRoad: 6,
+    federalRoad: 5,
+    highway: 16,
   };
+  const DEFAULT_WIDTH_M = { tram: 3, bus: 3, river: 8, other: 5 };
   const DEFAULT_WIDTH_PX = {
     alley: 2,
     street: 3,
     mainRoad: 5,
+    nationalRoad: 5,
+    federalRoad: 4,
     highway: 8,
     tram: 2.5,
+    bus: 2.5,
     river: 4,
     other: 2,
   };
   const RAIL_GAUGE_M = 1.435;
 
+  const VARIANT_COLORS = {
+    alley: '#bdbdbd',
+    street: '#9e9e9e',
+    mainRoad: '#616161',
+    nationalRoad: '#f9a825',
+    federalRoad: '#f9a825',
+    highway: '#14477b',
+    tram: '#8e44ad',
+    railway: '#000000',
+    ubahn: '#6d4c41',
+    bus: '#1565c0',
+    river: '#42a5f5',
+    other: '#616161',
+  };
+
   const TOOL_HINTS = {
     select:
       'Auswählen: Element ziehen; Eckpunkt + Entf löscht Punkt; Doppelklick fügt Punkt ein; ' +
-      'Entf ohne Punkt löscht Element. (V)',
+      'graue Kreuzungspunkte anklicken wird ein bearbeitbarer Knoten. (V)',
     line: 'Linie: Klicks setzen Punkte, Doppelklick/Enter beendet. Name bleibt für die nächste Linie. (L)',
-    area: 'Fläche: Klicks setzen Eckpunkte, Doppelklick/Enter schließt die Fläche. (A)',
+    area: 'Fläche: Klicks setzen Eckpunkte; Doppelklick/Enter oder Klick auf den Startpunkt schließt sie. (A)',
     node: 'Knoten: Klick setzt einen Verknüpfungspunkt (Kreuzung, Kreisverkehr o. ä.). (N)',
-    measure: 'Messen: Zwei Punkte anklicken, die Distanz wird angezeigt. (M)',
+    station: 'Bahnhof: Klick auf eine Schienen-Linie (Eisenbahn, Straßenbahn, U-Bahn). (B)',
+    measure: 'Messen: 2 Klicks = Distanz, ab 3 Klicks = Fläche; Doppelklick/Enter beendet. (M)',
     pan: 'Verschieben: Ziehen (auch rechte Maustaste/Leertaste), Mausrad zoomt. (H)',
   };
 
@@ -58,25 +83,34 @@
     '.line-alley{stroke:#bdbdbd;fill:none}',
     '.line-street{stroke:#9e9e9e;fill:none}',
     '.line-mainRoad{stroke:#616161;fill:none}',
+    '.line-nationalRoad,.line-federalRoad{stroke:#f9a825;fill:none}',
     '.line-highway{stroke:#14477b;fill:none}',
     '.line-tram{stroke:#8e44ad;stroke-dasharray:10 5;fill:none}',
     '.line-railway{stroke:#000;fill:none}',
     '.rail-overlay{stroke:#fff;fill:none}',
+    '.line-ubahn{stroke:#6d4c41;fill:none}',
+    '.line-bus{stroke:#1565c0;stroke-dasharray:8 4;fill:none}',
     '.line-river{stroke:#42a5f5;fill:none}',
     '.line-other{stroke:#616161;stroke-dasharray:4 4;fill:none}',
     '.seg.tunnel{opacity:0.35}',
     '.area-park{fill:#c8e6c9;stroke:#66bb6a;stroke-width:1.5}',
-    '.area-square{fill:#eceff1;stroke:#90a4ae;stroke-width:1.5}',
+    '.area-forest{fill:#2e7d32;stroke:#1b5e20;stroke-width:1.5}',
     '.area-water{fill:#bbdefb;stroke:#42a5f5;stroke-width:1.5}',
+    '.area-publicBuilding{fill:#fb8c00;stroke:#e65100;stroke-width:1.5}',
+    '.area-square{fill:#eceff1;stroke:#90a4ae;stroke-width:1.5}',
     '.area-other{fill:#eeeeee;stroke:#9e9e9e;stroke-width:1.5}',
     '.node-marker{fill:#fff;stroke:#d32f2f;stroke-width:2}',
     '.node-noconn{fill:none;stroke:#d32f2f;stroke-width:2;stroke-dasharray:2 2}',
-    '.node-roundabout{fill:#fff;stroke:#37474f;stroke-width:2.5}',
-    '.node-roundabout-core{fill:#37474f}',
+    '.node-roundabout-ring{fill:#fff}',
+    '.station-bahnhof{fill:#37474f;stroke:#fff;stroke-width:1.5}',
+    '.station-halt{fill:#fff;stroke:#37474f;stroke-width:2}',
+    '.station-ubahn{fill:#1565c0;stroke:#fff;stroke-width:1.5}',
+    '.station-ubahn-text{fill:#fff;font-size:9px;font-weight:700;font-family:system-ui,sans-serif}',
+    '.junction-auto{fill:#90a4ae;stroke:#fff;stroke-width:1}',
     '.el-label{fill:#555;font-size:12px;font-family:system-ui,sans-serif;paint-order:stroke;stroke:#fff;stroke-width:3px}',
     '.area-label{font-size:13px;fill:#37474f}',
-    '.shield-bg{fill:#14477b;stroke:#fff;stroke-width:1.5}',
-    '.shield-text{fill:#fff;font-size:11px;font-weight:700;font-family:system-ui,sans-serif}',
+    '.shield-bg{stroke:#fff;stroke-width:1.5}',
+    '.shield-text{font-size:11px;font-weight:700;font-family:system-ui,sans-serif}',
   ].join('\n');
 
   const state = {
@@ -89,12 +123,17 @@
     lineVariant: 'street',
     areaVariant: 'park',
     currentName: '',
+    pendingColor: null,
     snap45: true,
     showGrid: false,
     showLabels: true,
+    showAutoJunctions: true,
+    showStations: true,
+    showUbahnStations: true,
     view: { x: 0, y: 0, k: 1 },
     measure: [],
     measurePreview: null,
+    measureDone: false,
     calibrateMeters: null,
     calibratePoints: [],
     drag: null,
@@ -106,6 +145,9 @@
     branchPicking: false,
     branchSource: null,
     collapsedLayers: {},
+    segmentsExpanded: false,
+    batchSelection: [],
+    modalLayer: null,
   };
 
   let editSnapshot = null;
@@ -141,6 +183,11 @@
 
   function layerById(id) {
     return state.project.layers.find((l) => l.id === id) || null;
+  }
+
+  function isSystemLayer(id) {
+    const l = layerById(id);
+    return !!(l && l.system);
   }
 
   function effectivelyVisible(layer) {
@@ -236,17 +283,97 @@
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  function topLayers() {
+    return state.project.layers
+      .filter((l) => !l.parentId)
+      .slice()
+      .sort((a, b) => (b.system ? 1 : 0) - (a.system ? 1 : 0));
+  }
+
   function flatLayers() {
     const result = [];
-    const tops = state.project.layers.filter((l) => !l.parentId);
-    for (const t of tops) {
+    for (const t of topLayers()) {
       result.push(t);
       for (const c of state.project.layers.filter((l) => l.parentId === t.id)) result.push(c);
     }
     return result;
   }
 
-  // ---------- History ----------
+  function layerIndexOf(el) {
+    const id = (el.layerIds && el.layerIds[0]) || el.layerId;
+    const i = state.project.layers.findIndex((l) => l.id === id);
+    return i < 0 ? 999 : i;
+  }
+
+  function orderedElements() {
+    return state.project.elements.slice().sort((a, b) => layerIndexOf(a) - layerIndexOf(b));
+  }
+
+  function layerColorFor(el) {
+    const ids = el.layerIds || [];
+    for (const id of ids) {
+      const l = layerById(id);
+      if (l && l.system && l.color) return l.color;
+    }
+    for (const id of ids) {
+      const l = layerById(id);
+      if (l && l.color) return l.color;
+    }
+    return null;
+  }
+
+  function nearestOnLine(line, world) {
+    let best = null;
+    for (let i = 0; i < line.points.length - 1; i++) {
+      const a = line.points[i];
+      const b = line.points[i + 1];
+      const cp = G.closestPointOnSegment(world, a, b);
+      const d = G.dist(world, cp);
+      const len = G.dist(a, b);
+      const t = len > 0 ? G.dist(a, cp) / len : 0;
+      if (!best || d < best.d) best = { d: d, cp: cp, index: i, t: t };
+    }
+    return best;
+  }
+
+  function stationPosition(st) {
+    const line = findElement(st.lineId);
+    if (!line || line.points.length < 2) return null;
+    const n = line.points.length - 1;
+    const idx = Math.min(st.segIndex || 0, n - 1);
+    const a = line.points[idx];
+    const b = line.points[idx + 1];
+    const t = Math.max(0, Math.min(1, st.t == null ? 0.5 : st.t));
+    return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t };
+  }
+
+  function stationVisible(st) {
+    const line = findElement(st.lineId);
+    if (!line || !elementVisible(line)) return false;
+    if (st.stationType === 'ubahnhof') return state.showUbahnStations;
+    return state.showStations;
+  }
+
+  function computeJunctions() {
+    const lines = state.project.elements.filter(
+      (e) => e.kind === 'line' && e.points.length >= 2 && elementVisible(e)
+    );
+    const pts = [];
+    for (let i = 0; i < lines.length; i++) {
+      for (let j = i + 1; j < lines.length; j++) {
+        const A = lines[i].points;
+        const B = lines[j].points;
+        for (let a = 0; a < A.length - 1; a++) {
+          for (let b = 0; b < B.length - 1; b++) {
+            const p = G.segmentIntersection(A[a], A[a + 1], B[b], B[b + 1]);
+            if (p && !pts.some((q) => G.dist(q, p) < 1)) pts.push(p);
+          }
+        }
+      }
+    }
+    const nodes = state.project.elements.filter((e) => e.kind === 'node');
+    return pts.filter((p) => !nodes.some((n) => G.dist(n.points[0], p) < 2));
+  }
 
   function snapshot() {
     const p = state.project;
@@ -304,14 +431,17 @@
     $('redo').disabled = !state.redoStack.length;
   }
 
-  // ---------- Widths ----------
-
   function defaultWidthMeters(el, seg) {
-    if (el.variant === 'railway') {
+    const v = el.variant;
+    if (LANE_WIDTH_M[v]) {
+      const lanes = Math.max(1, (seg && seg.lanes) || 2);
+      return lanes * LANE_WIDTH_M[v];
+    }
+    if (v === 'railway' || v === 'ubahn') {
       const tracks = Math.max(1, (seg && seg.tracks) || 1);
       return RAIL_GAUGE_M * tracks + 2;
     }
-    return DEFAULT_WIDTH_M[el.variant] || 5;
+    return DEFAULT_WIDTH_M[v] || 5;
   }
 
   function segmentWidth(el, seg) {
@@ -320,14 +450,17 @@
     if (mpu) {
       return (segWidth != null ? segWidth : defaultWidthMeters(el, seg)) / mpu;
     }
-    if (el.variant === 'railway') {
+    const v = el.variant;
+    if (LANE_WIDTH_M[v]) {
+      const lanes = Math.max(1, (seg && seg.lanes) || 2);
+      return (DEFAULT_WIDTH_PX[v] || 3) * (lanes / 2);
+    }
+    if (v === 'railway' || v === 'ubahn') {
       const tracks = Math.max(1, (seg && seg.tracks) || 1);
       return 3 * tracks;
     }
-    return DEFAULT_WIDTH_PX[el.variant] || 3;
+    return DEFAULT_WIDTH_PX[v] || 3;
   }
-
-  // ---------- Rendering ----------
 
   function renderBackground() {
     backgroundGroup.textContent = '';
@@ -358,7 +491,7 @@
     const rect = svg.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
     const k = state.view.k;
-    const spacing = 25;
+    const spacing = G.niceScaleDistance(30 / k) || 25;
     const defs = svgEl('defs');
     const pattern = svgEl('pattern', {
       id: 'dot-grid-pattern',
@@ -366,7 +499,7 @@
       height: spacing,
       patternUnits: 'userSpaceOnUse',
     });
-    pattern.appendChild(svgEl('circle', { cx: spacing / 2, cy: spacing / 2, r: 1.1 / k, class: 'grid-dot' }));
+    pattern.appendChild(svgEl('circle', { cx: spacing / 2, cy: spacing / 2, r: 1.2 / k, class: 'grid-dot' }));
     defs.appendChild(pattern);
     gridGroup.appendChild(defs);
     gridGroup.appendChild(
@@ -383,14 +516,31 @@
   function renderShield(el) {
     const pos = labelPosition(el.points);
     const name = el.name;
+    const orange = el.variant === 'nationalRoad' || el.variant === 'federalRoad';
     const w = 20 + name.length * 7;
     const h = 18;
     const g = svgEl('g', {
       class: 'highway-shield',
       transform: 'translate(' + pos.x + ' ' + pos.y + ')',
     });
-    g.appendChild(svgEl('rect', { x: -w / 2, y: -h / 2, width: w, height: h, rx: 4, class: 'shield-bg' }));
-    const t = svgEl('text', { x: 0, y: 4, class: 'shield-text', 'text-anchor': 'middle' });
+    g.appendChild(
+      svgEl('rect', {
+        x: -w / 2,
+        y: -h / 2,
+        width: w,
+        height: h,
+        rx: 4,
+        class: 'shield-bg',
+        fill: orange ? '#f9a825' : '#14477b',
+      })
+    );
+    const t = svgEl('text', {
+      x: 0,
+      y: 4,
+      class: 'shield-text',
+      'text-anchor': 'middle',
+      fill: orange ? '#212121' : '#ffffff',
+    });
     t.textContent = name;
     g.appendChild(t);
     return g;
@@ -412,6 +562,7 @@
         'stroke-width': w,
         'stroke-linecap': 'round',
       });
+      if (el.color) base.setAttribute('stroke', el.color);
       base.dataset.id = el.id;
       g.appendChild(base);
       if (el.variant === 'railway') {
@@ -432,9 +583,21 @@
   function renderNode(el, selected) {
     const p = el.points[0];
     if (el.nodeType === 'roundabout') {
+      const rv = el.roundaboutVariant || 'street';
+      const color = VARIANT_COLORS[rv] || '#616161';
+      const w = segmentWidth({ variant: rv }, {});
       const g = svgEl('g', { class: 'el' + selected });
-      g.appendChild(svgEl('circle', { cx: p.x, cy: p.y, r: 7, class: 'node-roundabout' }));
-      g.appendChild(svgEl('circle', { cx: p.x, cy: p.y, r: 2, class: 'node-roundabout-core' }));
+      g.appendChild(
+        svgEl('circle', {
+          cx: p.x,
+          cy: p.y,
+          r: 8,
+          class: 'node-roundabout-ring',
+          stroke: color,
+          'stroke-width': Math.max(2, w),
+        })
+      );
+      g.appendChild(svgEl('circle', { cx: p.x, cy: p.y, r: 2, fill: color }));
       return g;
     }
     if (el.connected === false) {
@@ -443,11 +606,43 @@
     return svgEl('circle', { cx: p.x, cy: p.y, r: 4, class: 'el node-marker' + selected });
   }
 
+  function renderStation(st) {
+    const pos = stationPosition(st);
+    if (!pos) return null;
+    let marker;
+    if (st.stationType === 'ubahnhof') {
+      const g = svgEl('g', { class: 'el' });
+      g.appendChild(svgEl('circle', { cx: pos.x, cy: pos.y, r: 6, class: 'station-ubahn' }));
+      const t = svgEl('text', { x: pos.x, y: pos.y + 3, class: 'station-ubahn-text', 'text-anchor': 'middle' });
+      t.textContent = 'U';
+      g.appendChild(t);
+      marker = g;
+    } else if (st.stationType === 'haltestelle') {
+      marker = svgEl('circle', { cx: pos.x, cy: pos.y, r: 4, class: 'el station-halt' });
+    } else {
+      marker = svgEl('rect', {
+        x: pos.x - 5,
+        y: pos.y - 5,
+        width: 10,
+        height: 10,
+        class: 'el station-bahnhof',
+      });
+    }
+    marker.dataset.id = st.id;
+    return marker;
+  }
+
   function renderElements() {
     elementsGroup.textContent = '';
     const defs = svgEl('defs');
     elementsGroup.appendChild(defs);
-    for (const el of state.project.elements) {
+    for (const el of orderedElements()) {
+      if (el.kind === 'station') {
+        if (!stationVisible(el)) continue;
+        const marker = renderStation(el);
+        if (marker) elementsGroup.appendChild(marker);
+        continue;
+      }
       if (!elementVisible(el)) continue;
       const selected = el.id === state.selection ? ' selected' : '';
       if (el.kind === 'node') {
@@ -463,11 +658,12 @@
           d: pointsToPath(el.points, true),
           class: 'el area-' + el.variant + selected,
         });
+        if (el.color) path.setAttribute('fill', el.color);
         path.dataset.id = el.id;
         elementsGroup.appendChild(path);
       }
       if (!state.showLabels || !el.name) continue;
-      if (el.kind === 'line' && el.variant === 'highway') {
+      if (el.kind === 'line' && ['highway', 'nationalRoad', 'federalRoad'].includes(el.variant)) {
         elementsGroup.appendChild(renderShield(el));
       } else if (el.kind === 'line') {
         const labelPoints = G.orientLabelPoints(el.points);
@@ -489,6 +685,11 @@
         elementsGroup.appendChild(t);
       }
     }
+    if (state.showAutoJunctions) {
+      for (const p of computeJunctions()) {
+        elementsGroup.appendChild(svgEl('circle', { cx: p.x, cy: p.y, r: 3, class: 'junction-auto' }));
+      }
+    }
   }
 
   function renderOverlay() {
@@ -496,7 +697,7 @@
     const k = state.view.k;
 
     const sel = selectedElement();
-    if (sel && state.tool === 'select') {
+    if (sel && state.tool === 'select' && sel.kind !== 'station') {
       sel.points.forEach((p, i) => {
         const c = svgEl('circle', {
           cx: p.x,
@@ -513,17 +714,26 @@
     if (state.draft.length) {
       const pts = state.draftPreview ? state.draft.concat([state.draftPreview]) : state.draft;
       overlayGroup.appendChild(svgEl('path', { d: pointsToPath(pts, false), class: 'draft' }));
-      for (const p of state.draft) {
-        overlayGroup.appendChild(svgEl('circle', { cx: p.x, cy: p.y, r: 3 / k, class: 'draft-point' }));
-      }
+      state.draft.forEach((p, i) => {
+        overlayGroup.appendChild(
+          svgEl('circle', {
+            cx: p.x,
+            cy: p.y,
+            r: (i === 0 ? 5 : 3) / k,
+            class: 'draft-point' + (i === 0 ? ' start' : ''),
+          })
+        );
+      });
     }
 
     if (state.measure.length) {
       const pts =
-        state.measurePreview && state.measure.length === 1
+        state.measurePreview && !state.measureDone
           ? state.measure.concat([state.measurePreview])
           : state.measure;
-      if (pts.length >= 2) {
+      if (pts.length >= 3) {
+        overlayGroup.appendChild(svgEl('path', { d: pointsToPath(pts, true), class: 'measure-area' }));
+      } else if (pts.length >= 2) {
         overlayGroup.appendChild(svgEl('path', { d: pointsToPath(pts, false), class: 'measure-line' }));
       }
       for (const p of state.measure) {
@@ -543,7 +753,6 @@
       );
     }
   }
-
   function layerRow(layer, depth) {
     const li = document.createElement('li');
     if (depth) li.className = 'child';
@@ -590,11 +799,16 @@
     });
     li.appendChild(color);
 
+    const icon = document.createElement('span');
+    icon.className = 'layer-icon';
+    icon.textContent = layer.icon || '🔹';
+    li.appendChild(icon);
+
     const name = document.createElement('span');
     name.className = 'layer-name';
     name.textContent = layer.name;
-    name.title = 'Doppelklick zum Umbenennen';
-    name.addEventListener('dblclick', () => renameLayer(layer));
+    name.title = 'Doppelklick zum Bearbeiten';
+    name.addEventListener('dblclick', () => openLayerModal(layer));
     li.appendChild(name);
 
     const count = document.createElement('span');
@@ -604,7 +818,29 @@
     );
     li.appendChild(count);
 
-    if (!layer.system) {
+    const up = document.createElement('button');
+    up.type = 'button';
+    up.className = 'layer-move';
+    up.textContent = '▲';
+    up.title = 'Nach oben sortieren';
+    up.addEventListener('click', () => moveLayer(layer, -1));
+    li.appendChild(up);
+
+    const down = document.createElement('button');
+    down.type = 'button';
+    down.className = 'layer-move';
+    down.textContent = '▼';
+    down.title = 'Nach unten sortieren';
+    down.addEventListener('click', () => moveLayer(layer, 1));
+    li.appendChild(down);
+
+    if (layer.system) {
+      const lock = document.createElement('span');
+      lock.className = 'layer-lock';
+      lock.textContent = '🔒';
+      lock.title = 'Feste Ebene – nicht löschbar';
+      li.appendChild(lock);
+    } else {
       const del = document.createElement('button');
       del.type = 'button';
       del.className = 'layer-delete';
@@ -619,23 +855,102 @@
   function renderLayers() {
     const list = $('layer-list');
     list.textContent = '';
-    for (const t of state.project.layers.filter((l) => !l.parentId)) {
+    const appendGroup = (t) => {
       list.appendChild(layerRow(t, 0));
       if (!state.collapsedLayers[t.id]) {
         for (const c of state.project.layers.filter((l) => l.parentId === t.id)) {
           list.appendChild(layerRow(c, 1));
         }
       }
+    };
+    const tops = topLayers();
+    tops.filter((t) => t.system).forEach(appendGroup);
+    const custom = tops.filter((t) => !t.system);
+    if (custom.length) {
+      const header = document.createElement('li');
+      header.className = 'layer-group-header';
+      header.textContent = 'Eigene Ebenen';
+      list.appendChild(header);
+      custom.forEach(appendGroup);
     }
   }
 
-  function renameLayer(layer) {
-    const name = window.prompt('Ebene umbenennen:', layer.name);
-    if (!name || name === layer.name) return;
+  function moveLayer(layer, dir) {
+    const siblings = state.project.layers.filter(
+      (l) => (l.parentId || null) === (layer.parentId || null)
+    );
+    const idx = siblings.findIndex((l) => l.id === layer.id);
+    const swapWith = siblings[idx + dir];
+    if (!swapWith) return;
     pushUndo(snapshot());
-    layer.name = name;
+    const arr = state.project.layers;
+    const i = arr.findIndex((l) => l.id === layer.id);
+    const j = arr.findIndex((l) => l.id === swapWith.id);
+    const tmp = arr[i];
+    arr[i] = arr[j];
+    arr[j] = tmp;
     save();
-    render();
+    renderLayers();
+    renderElements();
+  }
+
+  function openLayerModal(layer) {
+    state.modalLayer = layer || null;
+    $('layer-modal-title').textContent = layer ? 'Ebene bearbeiten' : 'Ebene hinzufügen';
+    $('lm-name').value = layer ? layer.name : '';
+    $('lm-color').value = layer && layer.color ? layer.color : '#78909c';
+    $('lm-icon').value = layer && layer.icon ? layer.icon : '';
+    const parentSelect = $('lm-parent');
+    parentSelect.textContent = '';
+    const none = document.createElement('option');
+    none.value = '';
+    none.textContent = '— keine (oberste Ebene) —';
+    parentSelect.appendChild(none);
+    for (const l of flatLayers()) {
+      if (layer && l.id === layer.id) continue;
+      const opt = document.createElement('option');
+      opt.value = l.id;
+      opt.textContent = (l.parentId ? '– ' : '') + l.name;
+      parentSelect.appendChild(opt);
+    }
+    parentSelect.value = layer && layer.parentId ? layer.parentId : '';
+    parentSelect.disabled = !!(layer && layer.system);
+    $('modal-backdrop').hidden = false;
+  }
+
+  function closeLayerModal() {
+    $('modal-backdrop').hidden = true;
+    state.modalLayer = null;
+  }
+
+  function saveLayerModal() {
+    const name = $('lm-name').value.trim();
+    if (!name) return;
+    const parentId = $('lm-parent').value || null;
+    const color = $('lm-color').value;
+    const icon = $('lm-icon').value || '🔹';
+    pushUndo(snapshot());
+    if (state.modalLayer) {
+      const l = state.modalLayer;
+      l.name = name;
+      l.color = color;
+      l.icon = icon;
+      if (!l.system) l.parentId = parentId;
+    } else {
+      state.project.layers.push({
+        id: S.generateId('l'),
+        name: name,
+        parentId: parentId,
+        color: color,
+        icon: icon,
+        visible: true,
+        system: false,
+      });
+    }
+    save();
+    closeLayerModal();
+    renderLayers();
+    renderElements();
   }
 
   function deleteLayer(layer) {
@@ -669,6 +984,238 @@
     render();
   }
 
+  function infoBlock(el) {
+    const div = document.createElement('p');
+    div.className = 'length info-block';
+    let text = '';
+    if (el.kind === 'line') {
+      text = 'Länge: ' + G.formatLength(G.polylineLength(el.points), metersPerUnit());
+    } else if (el.kind === 'area') {
+      text = 'Fläche: ' + G.formatAreaUnits(G.polygonArea(el.points), metersPerUnit());
+    } else if (el.kind === 'station') {
+      const line = findElement(el.lineId);
+      text = 'Station' + (line && line.name ? ' an „' + line.name + '“' : '');
+    } else {
+      text = 'Verknüpfungspunkt';
+    }
+    div.textContent = text;
+    const color = layerColorFor(el);
+    if (color) {
+      div.style.borderLeft = '4px solid ' + color;
+      div.style.background = color + '22';
+      div.style.padding = '4px';
+    }
+    return div;
+  }
+
+  function applyToSelectedSegments(segs, fn) {
+    if (!state.batchSelection.length) {
+      window.alert('Bitte mindestens einen Abschnitt auswählen.');
+      return;
+    }
+    pushUndo(snapshot());
+    for (const i of state.batchSelection) {
+      if (segs[i]) fn(segs[i], i);
+    }
+    save();
+    renderElements();
+  }
+
+  function renderSegmentEditor(el) {
+    const segs = ensureSegments(el);
+    state.batchSelection = state.batchSelection.filter((i) => i < segs.length);
+    const isRoad = !!LANE_WIDTH_M[el.variant];
+    const isRail = el.variant === 'railway' || el.variant === 'ubahn';
+
+    const title = document.createElement('p');
+    title.className = 'seg-title';
+    const toggleBtn = document.createElement('button');
+    toggleBtn.type = 'button';
+    toggleBtn.textContent = (state.segmentsExpanded ? '▼' : '▶') + ' Abschnitte (' + segs.length + ')';
+    toggleBtn.addEventListener('click', () => {
+      state.segmentsExpanded = !state.segmentsExpanded;
+      renderProperties();
+    });
+    title.appendChild(toggleBtn);
+    propertiesBody.appendChild(title);
+
+    segs.forEach((seg, i) => {
+      const row = document.createElement('div');
+      row.className = 'segment-row';
+      const head = document.createElement('label');
+      head.className = 'checkbox';
+      const selCb = document.createElement('input');
+      selCb.type = 'checkbox';
+      selCb.checked = state.batchSelection.includes(i);
+      selCb.addEventListener('change', () => {
+        if (selCb.checked) {
+          if (!state.batchSelection.includes(i)) state.batchSelection.push(i);
+        } else {
+          state.batchSelection = state.batchSelection.filter((x) => x !== i);
+        }
+      });
+      head.appendChild(selCb);
+      head.appendChild(document.createTextNode('Abschnitt ' + (i + 1) + ' auswählen'));
+      row.appendChild(head);
+
+      if (state.segmentsExpanded) {
+        const tunnelRow = document.createElement('label');
+        tunnelRow.className = 'checkbox';
+        const tunnelCb = document.createElement('input');
+        tunnelCb.type = 'checkbox';
+        tunnelCb.checked = !!seg.tunnel;
+        tunnelCb.addEventListener('change', () => {
+          seg.tunnel = tunnelCb.checked;
+          save();
+          renderElements();
+        });
+        tunnelRow.appendChild(tunnelCb);
+        tunnelRow.appendChild(document.createTextNode(' Tunnel (verblasst)'));
+        row.appendChild(tunnelRow);
+
+        if (isRoad) {
+          const lanesRow = document.createElement('label');
+          lanesRow.appendChild(document.createTextNode('Spuren '));
+          const lanesInput = document.createElement('input');
+          lanesInput.type = 'number';
+          lanesInput.min = '1';
+          lanesInput.step = '1';
+          lanesInput.value = String(Math.max(1, seg.lanes || 2));
+          lanesInput.addEventListener('change', () => {
+            seg.lanes = Math.max(1, parseInt(lanesInput.value, 10) || 2);
+            lanesInput.value = String(seg.lanes);
+            save();
+            renderElements();
+          });
+          lanesRow.appendChild(lanesInput);
+          row.appendChild(lanesRow);
+        }
+
+        if (isRail) {
+          const tracksRow = document.createElement('label');
+          tracksRow.appendChild(document.createTextNode('Gleise '));
+          const tracksInput = document.createElement('input');
+          tracksInput.type = 'number';
+          tracksInput.min = '1';
+          tracksInput.step = '1';
+          tracksInput.value = String(Math.max(1, seg.tracks || 1));
+          tracksInput.addEventListener('change', () => {
+            seg.tracks = Math.max(1, parseInt(tracksInput.value, 10) || 1);
+            tracksInput.value = String(seg.tracks);
+            save();
+            renderElements();
+          });
+          tracksRow.appendChild(tracksInput);
+          row.appendChild(tracksRow);
+        }
+
+        const widthRow = document.createElement('label');
+        widthRow.appendChild(document.createTextNode('Breite (m) '));
+        const widthInput = document.createElement('input');
+        widthInput.type = 'number';
+        widthInput.min = '0';
+        widthInput.step = '0.5';
+        widthInput.placeholder = String(Math.round(defaultWidthMeters(el, seg) * 10) / 10);
+        if (seg.widthMeters > 0) widthInput.value = String(seg.widthMeters);
+        widthInput.title = 'Leer = Standardbreite';
+        widthInput.addEventListener('change', () => {
+          const v = parseFloat(String(widthInput.value).replace(',', '.'));
+          seg.widthMeters = v > 0 ? v : null;
+          save();
+          renderElements();
+        });
+        widthRow.appendChild(widthInput);
+        row.appendChild(widthRow);
+      }
+      propertiesBody.appendChild(row);
+    });
+
+    const bar = document.createElement('div');
+    bar.className = 'segment-batch';
+    const info = document.createElement('span');
+    info.textContent = 'Auswahl: ' + state.batchSelection.length + ' ';
+    bar.appendChild(info);
+    const allBtn = document.createElement('button');
+    allBtn.type = 'button';
+    allBtn.textContent = 'Alle';
+    allBtn.addEventListener('click', () => {
+      state.batchSelection = segs.map((_, i) => i);
+      renderProperties();
+    });
+    const noneBtn = document.createElement('button');
+    noneBtn.type = 'button';
+    noneBtn.textContent = 'Keine';
+    noneBtn.addEventListener('click', () => {
+      state.batchSelection = [];
+      renderProperties();
+    });
+    bar.appendChild(allBtn);
+    bar.appendChild(noneBtn);
+    const tOn = document.createElement('button');
+    tOn.type = 'button';
+    tOn.textContent = 'Tunnel setzen';
+    tOn.addEventListener('click', () => applyToSelectedSegments(segs, (s) => { s.tunnel = true; }));
+    const tOff = document.createElement('button');
+    tOff.type = 'button';
+    tOff.textContent = 'Tunnel entfernen';
+    tOff.addEventListener('click', () => applyToSelectedSegments(segs, (s) => { s.tunnel = false; }));
+    bar.appendChild(tOn);
+    bar.appendChild(tOff);
+
+    if (isRoad) {
+      const l = document.createElement('label');
+      l.appendChild(document.createTextNode('Spuren '));
+      const inp = document.createElement('input');
+      inp.type = 'number';
+      inp.min = '1';
+      inp.value = '2';
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = 'Setzen';
+      b.addEventListener('click', () => {
+        const v = Math.max(1, parseInt(inp.value, 10) || 2);
+        applyToSelectedSegments(segs, (s) => { s.lanes = v; });
+      });
+      l.appendChild(inp);
+      l.appendChild(b);
+      bar.appendChild(l);
+    }
+    if (isRail) {
+      const l = document.createElement('label');
+      l.appendChild(document.createTextNode('Gleise '));
+      const inp = document.createElement('input');
+      inp.type = 'number';
+      inp.min = '1';
+      inp.value = '1';
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = 'Setzen';
+      b.addEventListener('click', () => {
+        const v = Math.max(1, parseInt(inp.value, 10) || 1);
+        applyToSelectedSegments(segs, (s) => { s.tracks = v; });
+      });
+      l.appendChild(inp);
+      l.appendChild(b);
+      bar.appendChild(l);
+    }
+    const wl = document.createElement('label');
+    wl.appendChild(document.createTextNode('Breite (m) '));
+    const win = document.createElement('input');
+    win.type = 'number';
+    win.step = '0.5';
+    const wb = document.createElement('button');
+    wb.type = 'button';
+    wb.textContent = 'Setzen';
+    wb.addEventListener('click', () => {
+      const v = parseFloat(String(win.value).replace(',', '.'));
+      if (v > 0) applyToSelectedSegments(segs, (s) => { s.widthMeters = v; });
+    });
+    wl.appendChild(win);
+    wl.appendChild(wb);
+    bar.appendChild(wl);
+    propertiesBody.appendChild(bar);
+  }
+
   function renderProperties() {
     propertiesBody.textContent = '';
     const el = selectedElement();
@@ -677,6 +1224,38 @@
       p.className = 'hint-text';
       p.textContent = 'Nichts ausgewählt.';
       propertiesBody.appendChild(p);
+      return;
+    }
+
+    propertiesBody.appendChild(infoBlock(el));
+
+    if (el.kind === 'station') {
+      const typeRow = document.createElement('label');
+      typeRow.textContent = 'Stationstyp ';
+      const typeSelect = document.createElement('select');
+      for (const t of [
+        { id: 'bahnhof', label: 'Bahnhof' },
+        { id: 'haltestelle', label: 'Haltepunkt' },
+        { id: 'ubahnhof', label: 'U-Bahnhof' },
+      ]) {
+        const opt = document.createElement('option');
+        opt.value = t.id;
+        opt.textContent = t.label;
+        typeSelect.appendChild(opt);
+      }
+      typeSelect.value = el.stationType || 'bahnhof';
+      typeSelect.addEventListener('change', () => {
+        el.stationType = typeSelect.value;
+        save();
+        renderElements();
+      });
+      typeRow.appendChild(typeSelect);
+      propertiesBody.appendChild(typeRow);
+      const delStation = document.createElement('button');
+      delStation.type = 'button';
+      delStation.textContent = 'Element löschen';
+      delStation.addEventListener('click', deleteSelected);
+      propertiesBody.appendChild(delStation);
       return;
     }
 
@@ -708,13 +1287,43 @@
       }
       variantSelect.value = el.variant;
       variantSelect.addEventListener('change', () => {
+        const oldTarget = S.defaultLayerFor({ kind: el.kind, variant: el.variant });
         el.variant = variantSelect.value;
+        const newTarget = S.defaultLayerFor({ kind: el.kind, variant: el.variant });
+        const ids = (el.layerIds || []).filter((id) => !isSystemLayer(id) && id !== oldTarget);
+        if (newTarget && !ids.includes(newTarget)) ids.push(newTarget);
+        el.layerIds = ids;
         save();
         renderElements();
+        renderLayers();
         renderProperties();
       });
       variantRow.appendChild(variantSelect);
       propertiesBody.appendChild(variantRow);
+
+      const colorRow = document.createElement('label');
+      colorRow.textContent = 'Eigene Farbe ';
+      const colorInput = document.createElement('input');
+      colorInput.type = 'color';
+      colorInput.value = el.color || VARIANT_COLORS[el.variant] || '#888888';
+      colorInput.addEventListener('change', () => {
+        el.color = colorInput.value;
+        save();
+        renderElements();
+      });
+      colorRow.appendChild(colorInput);
+      const clearColor = document.createElement('button');
+      clearColor.type = 'button';
+      clearColor.textContent = 'Farbe entfernen';
+      clearColor.addEventListener('click', () => {
+        pushUndo(snapshot());
+        el.color = null;
+        save();
+        renderElements();
+        renderProperties();
+      });
+      colorRow.appendChild(clearColor);
+      propertiesBody.appendChild(colorRow);
     }
 
     if (el.kind === 'node') {
@@ -735,9 +1344,30 @@
         el.nodeType = typeSelect.value;
         save();
         renderElements();
+        renderProperties();
       });
       typeRow.appendChild(typeSelect);
       propertiesBody.appendChild(typeRow);
+
+      if (el.nodeType === 'roundabout') {
+        const rvRow = document.createElement('label');
+        rvRow.textContent = 'Kreisverkehr-Stil ';
+        const rvSelect = document.createElement('select');
+        for (const v of LINE_VARIANTS) {
+          const opt = document.createElement('option');
+          opt.value = v.id;
+          opt.textContent = v.label;
+          rvSelect.appendChild(opt);
+        }
+        rvSelect.value = el.roundaboutVariant || 'street';
+        rvSelect.addEventListener('change', () => {
+          el.roundaboutVariant = rvSelect.value;
+          save();
+          renderElements();
+        });
+        rvRow.appendChild(rvSelect);
+        propertiesBody.appendChild(rvRow);
+      }
 
       const connRow = document.createElement('label');
       connRow.className = 'checkbox';
@@ -755,76 +1385,10 @@
     }
 
     if (el.kind === 'line') {
-      const segs = ensureSegments(el);
-      const title = document.createElement('p');
-      title.className = 'seg-title';
-      title.textContent = 'Abschnitte:';
-      propertiesBody.appendChild(title);
-      for (let i = 0; i < segs.length; i++) {
-        const seg = segs[i];
-        const row = document.createElement('div');
-        row.className = 'segment-row';
-
-        const head = document.createElement('label');
-        head.textContent = 'Abschnitt ' + (i + 1);
-        row.appendChild(head);
-
-        const tunnelRow = document.createElement('label');
-        const tunnelCb = document.createElement('input');
-        tunnelCb.type = 'checkbox';
-        tunnelCb.checked = !!seg.tunnel;
-        tunnelCb.addEventListener('change', () => {
-          seg.tunnel = tunnelCb.checked;
-          save();
-          renderElements();
-        });
-        tunnelRow.appendChild(tunnelCb);
-        tunnelRow.appendChild(document.createTextNode(' Tunnel (verblasst)'));
-        row.appendChild(tunnelRow);
-
-        if (el.variant === 'railway') {
-          const tracksRow = document.createElement('label');
-          tracksRow.appendChild(document.createTextNode('Gleise '));
-          const tracksInput = document.createElement('input');
-          tracksInput.type = 'number';
-          tracksInput.min = '1';
-          tracksInput.step = '1';
-          tracksInput.value = String(Math.max(1, seg.tracks || 1));
-          tracksInput.addEventListener('change', () => {
-            seg.tracks = Math.max(1, parseInt(tracksInput.value, 10) || 1);
-            tracksInput.value = String(seg.tracks);
-            save();
-            renderElements();
-          });
-          tracksRow.appendChild(tracksInput);
-          row.appendChild(tracksRow);
-        }
-
-        const widthRow = document.createElement('label');
-        widthRow.appendChild(document.createTextNode('Breite (m) '));
-        const widthInput = document.createElement('input');
-        widthInput.type = 'number';
-        widthInput.min = '0';
-        widthInput.step = '0.5';
-        widthInput.placeholder = String(Math.round(defaultWidthMeters(el, seg) * 10) / 10);
-        if (seg.widthMeters > 0) widthInput.value = String(seg.widthMeters);
-        widthInput.title = 'Leer = Standardbreite des Typs';
-        widthInput.addEventListener('change', () => {
-          const v = parseFloat(String(widthInput.value).replace(',', '.'));
-          seg.widthMeters = v > 0 ? v : null;
-          save();
-          renderElements();
-        });
-        widthRow.appendChild(widthInput);
-        row.appendChild(widthRow);
-
-        propertiesBody.appendChild(row);
-      }
-
       const branchBtn = document.createElement('button');
       branchBtn.type = 'button';
       branchBtn.textContent = 'Verzweigung starten …';
-      branchBtn.title = 'Neue Linie von einem Punkt dieser Linie abzweigen';
+      branchBtn.title = 'Neue Linie von einem Punkt dieser Linie abzweigen (übernimmt Attribute)';
       branchBtn.addEventListener('click', startBranch);
       propertiesBody.appendChild(branchBtn);
     }
@@ -858,33 +1422,25 @@
         renderLayers();
       });
       row.appendChild(cb);
-      row.appendChild(document.createTextNode(layer.name));
+      row.appendChild(document.createTextNode((layer.icon ? layer.icon + ' ' : '') + layer.name));
       propertiesBody.appendChild(row);
     }
-
-    const info = document.createElement('p');
-    info.className = 'length';
-    if (el.kind === 'line') {
-      info.textContent = 'Länge: ' + G.formatLength(G.polylineLength(el.points), metersPerUnit());
-    } else if (el.kind === 'area') {
-      info.textContent = 'Fläche mit ' + el.points.length + ' Eckpunkten';
-    } else {
-      info.textContent = 'Verknüpfungspunkt';
-    }
-    propertiesBody.appendChild(info);
 
     const del = document.createElement('button');
     del.type = 'button';
     del.textContent = 'Element löschen';
     del.addEventListener('click', deleteSelected);
     propertiesBody.appendChild(del);
-  }
 
+    if (el.kind === 'line') {
+      renderSegmentEditor(el);
+    }
+  }
   function renderScale() {
     const mpu = metersPerUnit();
     $('scale-status').textContent =
       mpu == null
-        ? 'Nicht kalibriert. Breiten in Pixeln, Längen in Pixeln.'
+        ? 'Nicht kalibriert. Breiten und Längen in Pixeln.'
         : 'Kalibriert: 1 px = ' + mpu.toFixed(4) + ' m – Breiten in realen Metern.';
     updateScaleBar();
   }
@@ -932,6 +1488,7 @@
 
   function updateHint() {
     let text = TOOL_HINTS[state.tool] || '';
+    const mpu = state.project ? metersPerUnit() : null;
     if (state.branchPicking) {
       text = 'Verzweigung: Klicke auf die Quelllinie, an der sie beginnen soll. (Escape bricht ab)';
     } else if (state.calibrateMeters != null) {
@@ -941,9 +1498,15 @@
         ' m beträgt. (' +
         state.calibratePoints.length +
         '/2)';
-    } else if (state.tool === 'measure' && state.measure.length === 2) {
-      const d = G.dist(state.measure[0], state.measure[1]);
-      text = 'Distanz: ' + G.formatLength(d, metersPerUnit()) + ' – nächster Klick startet neue Messung.';
+    } else if (state.tool === 'measure') {
+      const pts = state.measure;
+      if (state.measureDone && pts.length >= 3) {
+        text = 'Fläche: ' + G.formatAreaUnits(G.polygonArea(pts), mpu) + ' – neuer Klick startet neu.';
+      } else if (pts.length >= 3) {
+        text = 'Fläche: ' + G.formatAreaUnits(G.polygonArea(pts), mpu) + ' – Doppelklick/Enter beendet.';
+      } else if (pts.length === 2) {
+        text = 'Distanz: ' + G.formatLength(G.dist(pts[0], pts[1]), mpu) + ' – weiterer Klick für Fläche.';
+      }
     }
     $('hint').textContent = text;
   }
@@ -961,8 +1524,6 @@
     updateHint();
   }
 
-  // ---------- Projects ----------
-
   function openProject(id) {
     const project = S.loadProject(id);
     if (!project) return;
@@ -974,6 +1535,7 @@
     state.draftPreview = null;
     state.measure = [];
     state.measurePreview = null;
+    state.measureDone = false;
     state.calibrateMeters = null;
     state.calibratePoints = [];
     state.undoStack = [];
@@ -981,6 +1543,8 @@
     state.transactionSnapshot = null;
     state.branchPicking = false;
     state.branchSource = null;
+    state.batchSelection = [];
+    state.pendingColor = null;
     editSnapshot = null;
     render();
   }
@@ -1007,17 +1571,18 @@
     }
   }
 
-  // ---------- Tools ----------
-
   function setTool(tool) {
     if (state.draft.length) finishDraft();
     state.tool = tool;
     state.branchPicking = false;
     state.branchSource = null;
+    state.pendingColor = null;
     state.measure = [];
     state.measurePreview = null;
+    state.measureDone = false;
     state.calibrateMeters = null;
     state.calibratePoints = [];
+    state.batchSelection = [];
     document.querySelectorAll('#tools .tool').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.tool === tool);
     });
@@ -1039,6 +1604,7 @@
         kind: 'line',
         variant: state.lineVariant,
         name: state.currentName,
+        color: state.pendingColor || null,
         layerIds: [S.defaultLayerFor({ kind: 'line', variant: state.lineVariant }) || 'roads'],
         points: pts,
         segments: pts.slice(0, -1).map(() => ({})),
@@ -1049,7 +1615,7 @@
         kind: 'area',
         variant: state.areaVariant,
         name: state.currentName,
-        layerIds: ['areas'],
+        layerIds: [S.defaultLayerFor({ kind: 'area', variant: state.areaVariant }) || 'areas'],
         points: pts,
       };
     }
@@ -1058,6 +1624,7 @@
       state.project.elements.push(created);
       save();
     }
+    state.pendingColor = null;
     state.draft = [];
     state.draftPreview = null;
     renderElements();
@@ -1068,9 +1635,14 @@
   function deleteSelected() {
     if (!state.selection) return;
     pushUndo(snapshot());
+    const el = selectedElement();
     state.project.elements = state.project.elements.filter((e) => e.id !== state.selection);
+    if (el && el.kind === 'line') {
+      state.project.elements = state.project.elements.filter((e) => e.lineId !== el.id);
+    }
     state.selection = null;
     state.selectedVertex = null;
+    state.batchSelection = [];
     save();
     renderElements();
     renderOverlay();
@@ -1080,7 +1652,9 @@
 
   function deleteSelectedVertex() {
     const el = selectedElement();
-    if (!el || el.kind === 'node' || state.selectedVertex == null) return false;
+    if (!el || (el.kind !== 'line' && el.kind !== 'area') || state.selectedVertex == null) {
+      return false;
+    }
     const minCount = el.kind === 'area' ? 3 : 2;
     if (el.points.length <= minCount) return false;
     pushUndo(snapshot());
@@ -1104,7 +1678,7 @@
 
   function insertPointAt(world) {
     const el = selectedElement();
-    if (!el || el.kind === 'node') return;
+    if (!el || (el.kind !== 'line' && el.kind !== 'area')) return;
     const pts = el.points;
     const segCount = el.kind === 'area' ? pts.length : pts.length - 1;
     let best = null;
@@ -1143,12 +1717,7 @@
   function handleBranchPick(world) {
     const src = findElement(state.branchSource);
     if (src && src.kind === 'line') {
-      let best = null;
-      for (let i = 0; i < src.points.length - 1; i++) {
-        const cp = G.closestPointOnSegment(world, src.points[i], src.points[i + 1]);
-        const d = G.dist(world, cp);
-        if (!best || d < best.d) best = { d: d, cp: cp, index: i };
-      }
+      const best = nearestOnLine(src, world);
       if (best && best.d <= 12 / state.view.k) {
         pushUndo(snapshot());
         src.points.splice(best.index + 1, 0, best.cp);
@@ -1157,6 +1726,11 @@
         segs.splice(best.index, 1, { ...orig }, { ...orig });
         ensureSegments(src);
         save();
+        state.lineVariant = src.variant;
+        $('draw-line-variant').value = src.variant;
+        state.currentName = src.name || '';
+        $('draw-name').value = state.currentName;
+        state.pendingColor = src.color || null;
         state.draft = [best.cp];
         state.draftPreview = null;
         state.branchPicking = false;
@@ -1181,11 +1755,49 @@
       layerIds: ['roads'],
       nodeType: 'junction',
       connected: true,
+      roundaboutVariant: 'street',
       points: [world],
     });
     save();
     renderElements();
     renderLayers();
+  }
+
+  function addStation(world) {
+    const candidates = state.project.elements.filter(
+      (e) =>
+        e.kind === 'line' &&
+        ['railway', 'tram', 'ubahn'].includes(e.variant) &&
+        elementVisible(e)
+    );
+    let best = null;
+    let bestLine = null;
+    for (const line of candidates) {
+      const near = nearestOnLine(line, world);
+      if (near && (!best || near.d < best.d)) {
+        best = near;
+        bestLine = line;
+      }
+    }
+    if (best && bestLine && best.d <= 15 / state.view.k) {
+      pushUndo(snapshot());
+      state.project.elements.push({
+        id: S.generateId('e'),
+        kind: 'station',
+        variant: 'station',
+        stationType: 'bahnhof',
+        lineId: bestLine.id,
+        segIndex: best.index,
+        t: best.t,
+        layerIds: [bestLine.layerIds[0] || 'rail'],
+        points: [],
+      });
+      save();
+      renderElements();
+      renderLayers();
+    } else {
+      window.alert('Bitte auf einer Schienen-Linie klicken (Eisenbahn, Straßenbahn oder U-Bahn).');
+    }
   }
 
   function startCalibration() {
@@ -1197,6 +1809,7 @@
     state.calibratePoints = [];
     state.measure = [];
     state.measurePreview = null;
+    state.measureDone = false;
     updateHint();
     renderOverlay();
   }
@@ -1221,8 +1834,6 @@
     renderOverlay();
     updateHint();
   }
-
-  // ---------- Background image ----------
 
   function importBackground(file) {
     const reader = new FileReader();
@@ -1260,8 +1871,6 @@
     renderBackground();
   }
 
-  // ---------- Export ----------
-
   function buildExportSvg() {
     let minX = Infinity;
     let minY = Infinity;
@@ -1279,7 +1888,7 @@
       extend(0, 0, bg.width * f, bg.height * f);
     }
     const hasContent = elementsGroup.querySelector(
-      ':scope > path, :scope > circle, :scope > text, :scope > g'
+      ':scope > path, :scope > circle, :scope > text, :scope > g, :scope > rect'
     );
     if (hasContent) {
       const bb = elementsGroup.getBBox();
@@ -1356,8 +1965,6 @@
     window.print();
   }
 
-  // ---------- Pointer / keyboard ----------
-
   function onPointerDown(evt) {
     if (evt.button === 1 || evt.button === 2 || state.spaceDown || state.tool === 'pan') {
       state.drag = {
@@ -1381,10 +1988,39 @@
     }
 
     if (state.tool === 'select') {
+      if (state.showAutoJunctions) {
+        for (const p of computeJunctions()) {
+          if (G.dist(world, p) <= 6 / state.view.k) {
+            pushUndo(snapshot());
+            const node = {
+              id: S.generateId('e'),
+              kind: 'node',
+              variant: 'node',
+              name: '',
+              layerIds: ['roads'],
+              nodeType: 'junction',
+              connected: true,
+              roundaboutVariant: 'street',
+              points: [p],
+            };
+            state.project.elements.push(node);
+            state.selection = node.id;
+            state.selectedVertex = null;
+            state.batchSelection = [];
+            save();
+            renderElements();
+            renderOverlay();
+            renderProperties();
+            renderLayers();
+            return;
+          }
+        }
+      }
       const vertexTarget = evt.target.closest ? evt.target.closest('[data-vertex]') : null;
       if (vertexTarget) {
         state.selection = vertexTarget.dataset.id;
         state.selectedVertex = parseInt(vertexTarget.dataset.vertex, 10);
+        state.batchSelection = [];
         state.drag = {
           mode: 'vertex',
           id: vertexTarget.dataset.id,
@@ -1399,23 +2035,38 @@
       }
       const tolerance = 8 / state.view.k;
       let hit = null;
-      for (let i = state.project.elements.length - 1; i >= 0; i--) {
-        const el = state.project.elements[i];
+      const ordered = orderedElements();
+      for (let i = ordered.length - 1; i >= 0; i--) {
+        const el = ordered[i];
+        if (el.kind === 'station') {
+          if (!stationVisible(el)) continue;
+          const pos = stationPosition(el);
+          if (pos && G.dist(world, pos) <= tolerance + 4) {
+            hit = el;
+            break;
+          }
+          continue;
+        }
         if (!elementVisible(el)) continue;
         if (G.hitElement(el, world, tolerance)) {
           hit = el;
           break;
         }
       }
+      state.batchSelection = [];
       if (hit) {
         state.selection = hit.id;
         state.selectedVertex = null;
-        state.drag = {
-          mode: 'move',
-          id: hit.id,
-          startWorld: world,
-          origPoints: hit.points.map((p) => ({ x: p.x, y: p.y })),
-        };
+        if (hit.kind === 'station') {
+          state.drag = { mode: 'station', id: hit.id };
+        } else {
+          state.drag = {
+            mode: 'move',
+            id: hit.id,
+            startWorld: world,
+            origPoints: hit.points.map((p) => ({ x: p.x, y: p.y })),
+          };
+        }
         beginTransaction();
         svg.setPointerCapture(evt.pointerId);
       } else {
@@ -1433,6 +2084,14 @@
         handleBranchPick(world);
         return;
       }
+      if (
+        state.tool === 'area' &&
+        state.draft.length >= 3 &&
+        G.dist(world, state.draft[0]) <= 8 / state.view.k
+      ) {
+        finishDraft();
+        return;
+      }
       let p = world;
       const last = state.draft[state.draft.length - 1];
       if (state.snap45 && last) p = G.snapAngle(last, world, 45);
@@ -1447,10 +2106,19 @@
       return;
     }
 
+    if (state.tool === 'station') {
+      addStation(world);
+      return;
+    }
+
     if (state.tool === 'measure') {
-      state.measure.push(world);
+      if (state.measureDone) {
+        state.measure = [world];
+        state.measureDone = false;
+      } else {
+        state.measure.push(world);
+      }
       state.measurePreview = null;
-      if (state.measure.length > 2) state.measure = [world];
       renderOverlay();
       updateHint();
     }
@@ -1465,6 +2133,22 @@
       state.view.y = state.drag.startViewY + (evt.clientY - state.drag.startClientY);
       updateView();
       updateScaleBar();
+      return;
+    }
+
+    if (state.drag && state.drag.mode === 'station') {
+      const st = findElement(state.drag.id);
+      if (st) {
+        const line = findElement(st.lineId);
+        if (line) {
+          const near = nearestOnLine(line, world);
+          if (near) {
+            st.segIndex = near.index;
+            st.t = near.t;
+            renderElements();
+          }
+        }
+      }
       return;
     }
 
@@ -1499,7 +2183,7 @@
       return;
     }
 
-    if (state.tool === 'measure' && state.measure.length === 1) {
+    if (state.tool === 'measure' && !state.measureDone && state.measure.length >= 1) {
       state.measurePreview = world;
       renderOverlay();
       return;
@@ -1511,7 +2195,10 @@
   }
 
   function onPointerUp() {
-    if (state.drag && (state.drag.mode === 'move' || state.drag.mode === 'vertex')) {
+    if (
+      state.drag &&
+      (state.drag.mode === 'move' || state.drag.mode === 'vertex' || state.drag.mode === 'station')
+    ) {
       commitTransaction();
       save();
       renderLayers();
@@ -1522,6 +2209,15 @@
   function onDoubleClick(evt) {
     if (state.tool === 'line' || state.tool === 'area') {
       finishDraft();
+      return;
+    }
+    if (state.tool === 'measure') {
+      if (state.measure.length >= 3) {
+        state.measureDone = true;
+        state.measurePreview = null;
+        renderOverlay();
+        updateHint();
+      }
       return;
     }
     if (state.tool === 'select') {
@@ -1576,14 +2272,17 @@
       if (state.branchPicking) {
         state.branchPicking = false;
         state.branchSource = null;
+        state.pendingColor = null;
         setTool('select');
       } else if (state.draft.length) {
         state.draft = [];
         state.draftPreview = null;
+        state.pendingColor = null;
         renderOverlay();
       } else if (state.measure.length) {
         state.measure = [];
         state.measurePreview = null;
+        state.measureDone = false;
         renderOverlay();
         updateHint();
       } else if (state.calibrateMeters != null) {
@@ -1597,7 +2296,14 @@
       return;
     }
     if (evt.key === 'Enter') {
-      if (state.draft.length) finishDraft();
+      if (state.draft.length) {
+        finishDraft();
+      } else if (state.tool === 'measure' && state.measure.length >= 3) {
+        state.measureDone = true;
+        state.measurePreview = null;
+        renderOverlay();
+        updateHint();
+      }
       return;
     }
     if (evt.key === 'Delete' || evt.key === 'Backspace') {
@@ -1607,7 +2313,7 @@
       }
       return;
     }
-    const shortcuts = { v: 'select', l: 'line', a: 'area', m: 'measure', h: 'pan', n: 'node' };
+    const shortcuts = { v: 'select', l: 'line', a: 'area', m: 'measure', h: 'pan', n: 'node', b: 'station' };
     const tool = shortcuts[evt.key.toLowerCase()];
     if (tool) setTool(tool);
   }
@@ -1615,8 +2321,6 @@
   function onKeyUp(evt) {
     if (evt.code === 'Space') state.spaceDown = false;
   }
-
-  // ---------- UI wiring ----------
 
   function fillVariants() {
     const lineSelect = $('draw-line-variant');
@@ -1646,8 +2350,9 @@
 
   function onPropertyEdit() {
     if (editSnapshot != null) {
-      pushUndo(editSnapshot);
+      const before = editSnapshot;
       editSnapshot = null;
+      if (before !== snapshot()) pushUndo(before);
     }
   }
 
@@ -1683,21 +2388,24 @@
       state.showLabels = evt.target.checked;
       renderElements();
     });
+    $('show-auto-junctions').addEventListener('change', (evt) => {
+      state.showAutoJunctions = evt.target.checked;
+      renderElements();
+    });
+    $('show-stations').addEventListener('change', (evt) => {
+      state.showStations = evt.target.checked;
+      renderElements();
+    });
+    $('show-ubahn-stations').addEventListener('change', (evt) => {
+      state.showUbahnStations = evt.target.checked;
+      renderElements();
+    });
 
-    $('layer-add').addEventListener('click', () => {
-      const name = window.prompt('Name der neuen Ebene:', 'Neue Ebene');
-      if (!name) return;
-      pushUndo(snapshot());
-      state.project.layers.push({
-        id: S.generateId('l'),
-        name: name,
-        visible: true,
-        parentId: null,
-        color: '#78909c',
-        system: false,
-      });
-      save();
-      renderLayers();
+    $('layer-add').addEventListener('click', () => openLayerModal(null));
+    $('lm-ok').addEventListener('click', saveLayerModal);
+    $('lm-cancel').addEventListener('click', closeLayerModal);
+    $('modal-backdrop').addEventListener('click', (evt) => {
+      if (evt.target === $('modal-backdrop')) closeLayerModal();
     });
 
     $('scale-calibrate').addEventListener('click', startCalibration);
