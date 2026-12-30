@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stadtplan-Editor</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="topbar">
+    <span class="app-title">Stadtplan-Editor</span>
+    <label for="project-select">Projekt:</label>
+    <select id="project-select"></select>
+    <input id="project-name" type="text" title="Projektname umbenennen">
+    <button id="project-new" type="button">Neu</button>
+    <button id="project-delete" type="button">Löschen</button>
+    <button id="project-export" type="button" title="Projekt als JSON-Datei speichern">Export</button>
+    <label class="file-label" title="Projekt aus JSON-Datei laden">Import
+      <input id="project-import" type="file" accept=".json,application/json">
+    </label>
+  </header>
+
+  <div id="main">
+    <aside id="sidebar">
+      <section>
+        <h2>Werkzeuge</h2>
+        <div id="tools">
+          <button type="button" data-tool="select" class="tool active" title="Taste V">Auswählen</button>
+          <button type="button" data-tool="line" class="tool" title="Taste L">Linie</button>
+          <button type="button" data-tool="area" class="tool" title="Taste A">Fläche</button>
+          <button type="button" data-tool="measure" class="tool" title="Taste M">Messen</button>
+          <button type="button" data-tool="pan" class="tool" title="Taste H oder Leertaste">Verschieben</button>
+        </div>
+      </section>
+
+      <section id="draw-options">
+        <h2>Zeichnen</h2>
+        <label>Name
+          <input id="draw-name" type="text" placeholder="Straßenname">
+        </label>
+        <label id="line-variant-row">Linientyp
+          <select id="draw-line-variant"></select>
+        </label>
+        <label id="area-variant-row">Flächentyp
+          <select id="draw-area-variant"></select>
+        </label>
+        <label>Ebene
+          <select id="draw-layer"></select>
+        </label>
+        <label class="checkbox">
+          <input id="snap45" type="checkbox" checked> 45°-Raster
+        </label>
+        <p class="hint-text">Doppelklick oder Enter beendet Linie/Fläche.
+          Der eingetragene Name bleibt für die nächste Linie erhalten.</p>
+      </section>
+
+      <section>
+        <h2>Ebenen</h2>
+        <ul id="layer-list"></ul>
+        <button id="layer-add" type="button">Ebene hinzufügen</button>
+      </section>
+
+      <section id="properties">
+        <h2>Auswahl</h2>
+        <div id="properties-body"><p class="hint-text">Nichts ausgewählt.</p></div>
+      </section>
+
+      <section>
+        <h2>Maßstab</h2>
+        <p id="scale-status"></p>
+        <button id="scale-calibrate" type="button">Maßstab kalibrieren …</button>
+        <div id="scale-bar">
+          <div id="scale-bar-line"></div>
+          <span id="scale-bar-label"></span>
+        </div>
+      </section>
+    </aside>
+
+    <div id="canvas-wrap">
+      <svg id="canvas" xmlns="http://www.w3.org/2000/svg">
+        <g id="viewport">
+          <g id="elements"></g>
+          <g id="overlay"></g>
+        </g>
+      </svg>
+      <div id="hint"></div>
+    </div>
+  </div>
+
+  <script src="js/geometry.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
