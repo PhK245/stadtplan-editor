@@ -18,18 +18,25 @@
     <label class="file-label" title="Projekt aus JSON-Datei laden">Import
       <input id="project-import" type="file" accept=".json,application/json">
     </label>
+    <button id="export-svg" type="button" title="Karte als SVG-Bild exportieren">SVG</button>
+    <button id="export-png" type="button" title="Karte als PNG-Bild exportieren">PNG</button>
   </header>
 
   <div id="main">
     <aside id="sidebar">
       <section>
         <h2>Werkzeuge</h2>
+        <div id="history">
+          <button id="undo" type="button" title="Strg+Z">↶ Rückgängig</button>
+          <button id="redo" type="button" title="Strg+Y">↷ Wiederholen</button>
+        </div>
         <div id="tools">
           <button type="button" data-tool="select" class="tool active" title="Taste V">Auswählen</button>
           <button type="button" data-tool="line" class="tool" title="Taste L">Linie</button>
           <button type="button" data-tool="area" class="tool" title="Taste A">Fläche</button>
+          <button type="button" data-tool="node" class="tool" title="Taste N">Knoten</button>
           <button type="button" data-tool="measure" class="tool" title="Taste M">Messen</button>
-          <button type="button" data-tool="pan" class="tool" title="Taste H oder Leertaste">Verschieben</button>
+          <button type="button" data-tool="pan" class="tool" title="Taste H, Leertaste oder rechte Maustaste">Verschieben</button>
         </div>
       </section>
 
@@ -55,9 +62,16 @@
       </section>
 
       <section>
+        <h2>Ansicht</h2>
+        <label class="checkbox"><input id="show-grid" type="checkbox"> Punkteraster</label>
+        <label class="checkbox"><input id="show-labels" type="checkbox" checked> Namen anzeigen</label>
+      </section>
+
+      <section>
         <h2>Ebenen</h2>
         <ul id="layer-list"></ul>
         <button id="layer-add" type="button">Ebene hinzufügen</button>
+        <p class="hint-text">Name per Doppelklick ändern, ✕ löscht die Ebene mit ihren Elementen.</p>
       </section>
 
       <section id="properties">
@@ -74,11 +88,23 @@
           <span id="scale-bar-label"></span>
         </div>
       </section>
+
+      <section>
+        <h2>Hintergrund</h2>
+        <label class="button-like">Bild laden<input id="bg-import" type="file" accept="image/*" hidden></label>
+        <label id="bg-opacity-row">Deckkraft
+          <input id="bg-opacity" type="range" min="0" max="100" value="50">
+        </label>
+        <button id="bg-remove" type="button">Bild entfernen</button>
+        <p class="hint-text">z. B. Scan einer Vorlage zum Nachzeichnen.</p>
+      </section>
     </aside>
 
     <div id="canvas-wrap">
       <svg id="canvas" xmlns="http://www.w3.org/2000/svg">
         <g id="viewport">
+          <g id="background"></g>
+          <g id="grid"></g>
           <g id="elements"></g>
           <g id="overlay"></g>
         </g>

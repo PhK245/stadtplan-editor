@@ -13,7 +13,9 @@
   ];
 
   const LINE_DEFAULT_LAYER = {
+    alley: 'roads',
     street: 'roads',
+    mainRoad: 'roads',
     highway: 'roads',
     tram: 'rail',
     railway: 'rail',
@@ -54,7 +56,15 @@
 
   function saveProject(project) {
     project.updatedAt = nowIso();
-    localStorage.setItem(PROJECT_PREFIX + project.id, JSON.stringify(project));
+    try {
+      localStorage.setItem(PROJECT_PREFIX + project.id, JSON.stringify(project));
+    } catch (e) {
+      window.alert(
+        'Speichern fehlgeschlagen: Der Browser-Speicher ist voll. ' +
+          'Exportiere dein Projekt als JSON-Datei zur Sicherung.'
+      );
+      return;
+    }
     const index = loadIndex();
     const meta = { id: project.id, name: project.name, updatedAt: project.updatedAt };
     const i = index.findIndex((p) => p.id === project.id);
@@ -76,6 +86,7 @@
       createdAt: ts,
       updatedAt: ts,
       scale: { calibrated: false, metersPerUnit: null },
+      background: null,
       layers: DEFAULT_LAYERS.map((l) => ({ id: l.id, name: l.name, visible: l.visible })),
       elements: [],
     };
@@ -85,7 +96,8 @@
     if (element.kind === 'line') {
       return LINE_DEFAULT_LAYER[element.variant] || null;
     }
-    return 'areas';
+    if (element.kind === 'area') return 'areas';
+    return null;
   }
 
   function importProject(data) {

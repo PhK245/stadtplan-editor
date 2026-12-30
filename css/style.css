@@ -22,6 +22,7 @@ body {
   padding: 6px 10px;
   background: #263238;
   color: #fff;
+  flex-wrap: wrap;
 }
 
 #topbar .app-title {
@@ -71,6 +72,16 @@ body {
   margin: 0 0 6px;
 }
 
+#history {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+#history button {
+  flex: 1;
+}
+
 #tools {
   display: flex;
   flex-direction: column;
@@ -89,7 +100,8 @@ body {
 }
 
 #draw-options label,
-#properties label {
+#properties label,
+#bg-opacity-row {
   display: block;
   margin-bottom: 6px;
 }
@@ -101,10 +113,28 @@ body {
   width: 100%;
 }
 
+#bg-opacity-row input[type='range'] {
+  width: 100%;
+}
+
 .checkbox {
   display: flex !important;
   align-items: center;
   gap: 6px;
+}
+
+.button-like {
+  display: inline-block;
+  padding: 4px 10px;
+  background: #e0e0e0;
+  border: 1px solid #bbb;
+  border-radius: 4px;
+  cursor: pointer;
+  margin-bottom: 6px;
+}
+
+.button-like:hover {
+  background: #d5d5d5;
 }
 
 .hint-text {
@@ -125,10 +155,20 @@ body {
   padding: 2px 0;
 }
 
+#layer-list .layer-name {
+  cursor: text;
+}
+
 #layer-list .count {
   color: #999;
   font-size: 12px;
   margin-left: auto;
+}
+
+#layer-list .layer-delete {
+  padding: 0 5px;
+  font-size: 11px;
+  line-height: 1.4;
 }
 
 #properties-body .length {
@@ -171,14 +211,26 @@ body {
   cursor: pointer;
 }
 
+.line-alley {
+  stroke: #bdbdbd;
+  stroke-width: 1.5;
+  fill: none;
+}
+
 .line-street {
   stroke: #9e9e9e;
   stroke-width: 3;
   fill: none;
 }
 
+.line-mainRoad {
+  stroke: #616161;
+  stroke-width: 5;
+  fill: none;
+}
+
 .line-highway {
-  stroke: #e67e22;
+  stroke: #14477b;
   stroke-width: 5;
   fill: none;
 }
@@ -228,6 +280,12 @@ body {
   stroke-width: 1.5;
 }
 
+.node-marker {
+  fill: #fff;
+  stroke: #d32f2f;
+  stroke-width: 2;
+}
+
 .el.selected {
   stroke: #1e88e5;
 }
@@ -242,11 +300,38 @@ body {
   pointer-events: none;
 }
 
+.area-label {
+  font-size: 13px;
+  fill: #37474f;
+}
+
+.shield-bg {
+  fill: #14477b;
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+
+.shield-text {
+  fill: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  font-family: system-ui, sans-serif;
+  pointer-events: none;
+}
+
+.grid-dot {
+  fill: #c5c5c5;
+}
+
 .vertex {
   fill: #fff;
   stroke: #1e88e5;
   stroke-width: 1.5;
   cursor: move;
+}
+
+.vertex.active {
+  fill: #1e88e5;
 }
 
 .draft {
