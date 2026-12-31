@@ -4,7 +4,7 @@
   const G = window.Geometry;
   const S = window.Storage;
   const SVG_NS = 'http://www.w3.org/2000/svg';
-  const APP_VERSION = '1.4.0';
+  const APP_VERSION = '1.5.0';
 
   const LINE_VARIANTS = [
     { id: 'alley', label: 'Gasse' },
@@ -54,8 +54,8 @@
   const RAIL_GAUGE_M = 1.435;
 
   const VARIANT_COLORS = {
-    alley: '#bdbdbd',
-    street: '#9e9e9e',
+    alley: '#616161',
+    street: '#616161',
     mainRoad: '#616161',
     nationalRoad: '#f9a825',
     federalRoad: '#f9a825',
@@ -131,7 +131,7 @@
       'graue Kreuzungspunkte anklicken wird ein bearbeitbarer Knoten. (V)',
     line: 'Linie: Klicks setzen Punkte, Doppelklick/Enter beendet. Name bleibt für die nächste Linie. (L)',
     area: 'Fläche: Klicks setzen Eckpunkte; Doppelklick/Enter oder Klick auf den Startpunkt schließt sie. (A)',
-    node: 'Knoten: Klick setzt einen Verknüpfungspunkt (Kreuzung, Kreisverkehr o. ä.). (N)',
+    node: 'Kreisverkehr: Klick setzt die Position des Kreisverkehrs. (N)',
     station: 'Bahnhof: Klick auf eine Schienen-Linie (Eisenbahn, Straßenbahn, U-Bahn). (B)',
     measure: 'Messen: 2 Klicks = Distanz, ab 3 Klicks = Fläche; Doppelklick/Enter beendet. (M)',
     region:
@@ -141,8 +141,8 @@
   };
 
   const EXPORT_CSS = [
-    '.line-alley{stroke:#bdbdbd;fill:none}',
-    '.line-street{stroke:#9e9e9e;fill:none}',
+    '.line-alley{stroke:#616161;fill:none}',
+    '.line-street{stroke:#616161;fill:none}',
     '.line-mainRoad{stroke:#616161;fill:none}',
     '.line-nationalRoad,.line-federalRoad{stroke:#f9a825;fill:none}',
     '.line-highway{stroke:#14477b;fill:none}',
@@ -158,19 +158,19 @@
     '.area-forest{fill:#2e7d32}',
     '.area-water{fill:#bbdefb}',
     '.area-publicBuilding{fill:#fb8c00}',
-    '.area-square{fill:#eceff1}',
+    '.area-square{fill:#616161;fill-opacity:0.35}',
     '.area-other{fill:#eeeeee}',
-    '.area-region{fill:rgba(255,152,0,0.08);stroke:#ff9800;stroke-width:2;stroke-dasharray:6 4}',
+    '.area-region{fill:rgba(128,0,32,0.08);stroke:#800020;stroke-width:2;stroke-dasharray:6 4}',
     '.node-marker{fill:#fff;stroke:#d32f2f;stroke-width:2}',
     '.node-noconn{fill:none;stroke:#d32f2f;stroke-width:2;stroke-dasharray:2 2}',
     '.node-roundabout-ring{fill:none}',
     '.station-bahnhof{fill:#37474f;stroke:#fff;stroke-width:1.5}',
     '.station-halt{fill:#fff;stroke:#37474f;stroke-width:2}',
     '.station-ubahn{fill:#1565c0;stroke:#fff;stroke-width:1.5}',
-    '.station-ubahn-text{fill:#fff;font-size:9px;font-weight:700;font-family:system-ui,sans-serif}',
+    '.station-ubahn-text{fill:#fff;font-size:8px;font-weight:700;font-family:system-ui,sans-serif}',
     '.junction-auto{fill:#90a4ae;stroke:#fff;stroke-width:1}',
-    '.el-label{fill:#555;font-size:12px;font-family:system-ui,sans-serif;paint-order:stroke;stroke:#fff;stroke-width:3px}',
-    '.area-label{font-size:13px;fill:#37474f}',
+    '.el-label{fill:#555;font-family:system-ui,sans-serif;paint-order:stroke;stroke:#fff;stroke-width:3px}',
+    '.area-label{fill:#37474f;stroke:none}',
     '.shield-bg{stroke:#fff;stroke-width:1.5}',
     '.shield-text{font-size:11px;font-weight:700;font-family:system-ui,sans-serif}',
   ].join('\n');
@@ -196,6 +196,7 @@
     measure: [],
     measurePreview: null,
     measureDone: false,
+    regionDraw: false,
     calibrateMeters: null,
     calibratePoints: [],
     drag: null,
@@ -535,8 +536,7 @@
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'node-list-item' + (state.selection === n.id ? ' active' : '');
-      btn.textContent =
-        (n.nodeType === 'roundabout' ? '⭘ Kreisverkehr' : '✕ Kreuzung') + ' ' + (i + 1);
+      btn.textContent = '⭘ Kreisverkehr ' + (i + 1);
       btn.addEventListener('click', () => {
         state.selection = n.id;
         state.selectedVertex = null;
@@ -939,7 +939,11 @@
       const labelPoints = G.orientLabelPoints(el.points);
       const pathId = 'label-path-' + el.id;
       defs.appendChild(svgEl('path', { id: pathId, d: pointsToPath(labelPoints, false) }));
-      const text = svgEl('text', { class: 'el-label', 'font-size': state.settings.labelSize });
+      const text = svgEl('text', {
+        class: 'el-label',
+        'font-size': state.settings.labelSize,
+        'letter-spacing': 0.5,
+      });
       const textPath = svgEl('textPath', {
         href: '#' + pathId,
         startOffset: '50%',
@@ -962,10 +966,10 @@
       t.textContent = el.name;
       const bounds = G.polygonBounds(el.points);
       const maxW = (bounds.maxX - bounds.minX) * 0.9;
-      const estW = el.name.length * state.settings.areaLabelSize * 0.6;
+      const baseFs = state.settings.areaLabelSize;
+      const estW = el.name.length * baseFs * 0.6;
       if (maxW > 0 && estW > maxW) {
-        t.setAttribute('textLength', maxW);
-        t.setAttribute('lengthAdjust', 'spacingAndGlyphs');
+        t.setAttribute('font-size', Math.max(6, (baseFs * maxW) / estW));
       }
       elementsGroup.appendChild(t);
       return;
@@ -1662,28 +1666,6 @@
     }
 
     if (el.kind === 'node') {
-      const typeRow = document.createElement('label');
-      typeRow.textContent = 'Knotentyp ';
-      const typeSelect = document.createElement('select');
-      for (const t of [
-        { id: 'junction', label: 'Kreuzung' },
-        { id: 'roundabout', label: 'Kreisverkehr' },
-      ]) {
-        const opt = document.createElement('option');
-        opt.value = t.id;
-        opt.textContent = t.label;
-        typeSelect.appendChild(opt);
-      }
-      typeSelect.value = el.nodeType || 'junction';
-      typeSelect.addEventListener('change', () => {
-        el.nodeType = typeSelect.value;
-        save();
-        renderElements();
-        renderProperties();
-      });
-      typeRow.appendChild(typeSelect);
-      propertiesBody.appendChild(typeRow);
-
       if (el.nodeType === 'roundabout') {
         const rvRow = document.createElement('label');
         rvRow.textContent = 'Kreisverkehr-Stil ';
@@ -1822,10 +1804,16 @@
       'transform',
       'translate(' + state.view.x + ' ' + state.view.y + ') scale(' + state.view.k + ')'
     );
+    $('zoom-indicator').textContent = 'Zoom ' + Math.round(state.view.k * 100) + '%';
     renderGrid();
   }
 
   function updateHint() {
+    if (state.tool === 'region' && !state.regionDraw) {
+      $('hint').textContent =
+        'Verwaltungs-Modus: Alle Gebiete sichtbar. „＋ Neues Gebiet“ zum Zeichnen; Gebiete sind hier anklickbar.';
+      return;
+    }
     let text = TOOL_HINTS[state.tool] || '';
     const mpu = state.project ? metersPerUnit() : null;
     if (state.branchPicking) {
@@ -1913,6 +1901,7 @@
 
   function setTool(tool) {
     if (state.draft.length) finishDraft();
+    const prevSelection = selectedElement();
     state.tool = tool;
     state.branchPicking = false;
     state.branchSource = null;
@@ -1923,16 +1912,32 @@
     state.calibrateMeters = null;
     state.calibratePoints = [];
     state.batchSelection = [];
+    if (tool !== 'region') state.regionDraw = false;
+    if (tool !== 'region' && prevSelection && prevSelection.variant === 'region') {
+      state.selection = null;
+      state.selectedVertex = null;
+    }
     document.querySelectorAll('#tools .tool').forEach((btn) => {
       btn.classList.toggle('active', btn.dataset.tool === tool);
     });
     svg.classList.toggle('panning', tool === 'pan');
-    const drawing = tool === 'line' || tool === 'area' || tool === 'region';
-    $('draw-options').style.display = drawing ? '' : 'none';
-    $('line-variant-row').style.display = tool === 'line' ? '' : 'none';
-    $('area-variant-row').style.display = tool === 'area' ? '' : 'none';
+    document.body.classList.toggle('region-mode', tool === 'region');
+    updateRegionUI();
     renderOverlay();
+    renderElements();
+    renderProperties();
     updateHint();
+  }
+
+  function updateRegionUI() {
+    const inRegion = state.tool === 'region';
+    $('region-panel').style.display = inRegion ? '' : 'none';
+    $('region-add').style.display = inRegion && !state.regionDraw ? '' : 'none';
+    const drawing =
+      state.tool === 'line' || state.tool === 'area' || (inRegion && state.regionDraw);
+    $('draw-options').style.display = drawing ? '' : 'none';
+    $('line-variant-row').style.display = state.tool === 'line' ? '' : 'none';
+    $('area-variant-row').style.display = state.tool === 'area' ? '' : 'none';
   }
 
   function finishDraft() {
@@ -1967,6 +1972,10 @@
       if (created.kind === 'line') {
         state.currentName = '';
         $('draw-name').value = '';
+      }
+      if (created.variant === 'region') {
+        state.regionDraw = false;
+        updateRegionUI();
       }
     }
     state.pendingColor = null;
@@ -2098,7 +2107,7 @@
       variant: 'node',
       name: '',
       layerIds: S.withParents(['roads'], state.project.layers),
-      nodeType: 'junction',
+      nodeType: 'roundabout',
       connected: true,
       roundaboutVariant: 'street',
       points: [world],
@@ -2356,6 +2365,7 @@
       for (let i = ordered.length - 1; i >= 0; i--) {
         const el = ordered[i];
         if (el.kind === 'node' && el.nodeType !== 'roundabout') continue;
+        if (el.kind === 'area' && el.variant === 'region') continue;
         if (el.kind === 'station') {
           if (!stationVisible(el)) continue;
           const pos = stationPosition(el);
@@ -2397,7 +2407,32 @@
       return;
     }
 
-    if (state.tool === 'line' || state.tool === 'area' || state.tool === 'region') {
+    if (state.tool === 'region' && !state.regionDraw) {
+      const tolerance = 8 / state.view.k;
+      let hit = null;
+      for (let i = state.project.elements.length - 1; i >= 0; i--) {
+        const el = state.project.elements[i];
+        if (el.kind === 'area' && el.variant === 'region' && elementVisible(el)) {
+          if (G.hitElement(el, world, tolerance)) {
+            hit = el;
+            break;
+          }
+        }
+      }
+      state.selection = hit ? hit.id : null;
+      state.selectedVertex = null;
+      state.batchSelection = [];
+      renderElements();
+      renderOverlay();
+      renderProperties();
+      return;
+    }
+
+    if (
+      state.tool === 'line' ||
+      state.tool === 'area' ||
+      (state.tool === 'region' && state.regionDraw)
+    ) {
       if (state.branchPicking) {
         handleBranchPick(world);
         return;
@@ -2597,6 +2632,10 @@
         state.draft = [];
         state.draftPreview = null;
         state.pendingColor = null;
+        if (state.tool === 'region') {
+          state.regionDraw = false;
+          updateRegionUI();
+        }
         renderOverlay();
       } else if (state.measure.length) {
         state.measure = [];
@@ -2721,6 +2760,12 @@
       renderElements();
     });
 
+    $('region-add').addEventListener('click', () => {
+      state.regionDraw = true;
+      updateRegionUI();
+      updateHint();
+    });
+    $('node-add').addEventListener('click', () => setTool('node'));
     $('layer-add').addEventListener('click', () => openLayerModal(null));
     $('open-settings').addEventListener('click', openSettingsModal);
     $('st-ok').addEventListener('click', saveSettingsModal);

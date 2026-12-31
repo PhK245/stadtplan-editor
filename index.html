@@ -45,6 +45,13 @@
         </div>
       </section>
 
+      <section id="region-panel" style="display:none">
+        <h2>Verwaltung</h2>
+        <button id="region-add" type="button">＋ Neues Gebiet</button>
+        <p class="hint-text">Alle Verwaltungsgebiete sind sichtbar.
+          Über „Neues Gebiet" eine neue Grenze zeichnen.</p>
+      </section>
+
       <section id="draw-options">
         <h2>Zeichnen</h2>
         <label>Name
@@ -83,6 +90,7 @@
 
       <section>
         <h2>Knoten</h2>
+        <button id="node-add" type="button">⭘ Kreisverkehr hinzufügen</button>
         <ul id="node-list"></ul>
         <p class="hint-text">Kreuzungen sind unsichtbar und nur hier wählbar;
           Kreisverkehre erscheinen als farbiger Ring.</p>
@@ -122,6 +130,7 @@
         </g>
       </svg>
       <div id="hint"></div>
+      <div id="zoom-indicator"></div>
     </div>
 
     <aside id="inspector" class="panel">

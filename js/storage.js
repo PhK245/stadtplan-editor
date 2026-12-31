@@ -105,6 +105,7 @@
       if (!l.name) l.name = l.id;
     }
     if (!Array.isArray(p.elements)) p.elements = [];
+    p.elements = p.elements.filter((e) => e.kind !== 'node' || e.nodeType !== 'junction');
     for (const el of p.elements) {
       if (!Array.isArray(el.layerIds)) {
         el.layerIds = [el.layerId || defaultLayerFor(el) || 'roads'];
@@ -129,7 +130,7 @@
         if (el.segments.length > n) el.segments.length = n;
       }
       if (el.kind === 'node') {
-        if (!el.nodeType) el.nodeType = 'junction';
+        el.nodeType = 'roundabout';
         if (el.connected === undefined) el.connected = true;
         if (!el.roundaboutVariant) el.roundaboutVariant = 'street';
       }

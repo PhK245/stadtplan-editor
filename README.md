@@ -2,7 +2,7 @@
 
 Offline-Webanwendung zum Erstellen und Bearbeiten von Stadt-, Dorf- und Gemeindeplänen.
 Läuft komplett lokal im Browser – ohne Internetverbindung und ohne Installation.
-Version wird oben links in der App angezeigt (aktuell v1.4.0).
+Version wird oben links in der App angezeigt (aktuell v1.5.0).
 
 ## Einstellungen (⚙ oben)
 
@@ -51,9 +51,10 @@ Nach der Kalibrierung werden alle Breiten in realen Metern dargestellt.
 
 ## Knoten und Stationen
 
-- **Kreuzungen sind unsichtbar** und werden nur über das **Knoten-Menü** (links)
-  ausgewählt und bearbeitet. **Kreisverkehre** erscheinen als farbiger Ring
-  (ohne weiße Fläche) im Stil eines wählbaren Linientyps.
+- **Kreuzungen sind entfernt.** Kreisverkehre werden über den Button
+  **„⭘ Kreisverkehr hinzufügen"** im Knoten-Menü (links) platziert und sind
+  als farbiger Ring (ohne weiße Fläche) im Stil eines wählbaren Linientyps
+  sichtbar. Die Einstellungen zum Kreisverkehr (Stil, Verbindung) bleiben.
 - **Bahnhöfe** (Werkzeug B): auf Schienen-Linien setzen, Typen Bahnhof,
   Haltepunkt, U-Bahnhof (blaues „U“); mit der Linie verbunden (folgen beim
   Bewegen, verschiebbar entlang der Linie); global ein-/ausblendbar.
@@ -66,19 +67,26 @@ Typen: Park, **Wald (dunkelgrün)**, Gewässer, **Öffentliches Gebäude (orange
 Platz, andere Fläche. **Flächen haben keine Rahmen** und liegen immer
 **hinter den Linien** (Straßen über Plätzen). Öffentliche Gebäude haben
 **Typen mit Symbolen** (Rathaus 🏛️, Schule 🏫, Krankenhaus 🏥, Stadion 🏟️);
-**Sonstiges ohne Symbol**. Eigene Farbe pro Objekt (Linien und Flächen).
+**Sonstiges ohne Symbol**. Haupt- und Nebenstraßen haben eine einheitliche
+Farbe (die der Hauptstraße); Plätze nutzen den Grauton der Nebenstraßen
+(transparent). Eigene Farbe pro Objekt (Linien und Flächen).
 Flächen-Namen werden bei zu wenig Platz in die Form hineingezogen;
 Flächen schließen per Doppelklick/Enter **oder Klick auf den Startpunkt**.
 
-**Modus Verwaltung (G)**: Zeichnet Gebiets-Grenzen (Polygon) mit Namen.
-Die **Grenzen sind nur in diesem Modus sichtbar**; in der Normalansicht
-erscheinen die Gebiets-Namen nur bei **sehr starkem Herauszoomen** (nur Namen,
-keine Grenzen).
+**Modus Verwaltung (G)**: Zeigt **alle Gebiets-Grenzen** (Polygon) mit Namen –
+das Menü ist in **Burgunderrot** eingefärbt. Über **„＋ Neues Gebiet"** wird eine
+neue Grenze gezeichnet (danach Rückkehr zur Übersicht). Grenzen sind **nur im
+Verwaltungsmodus sichtbar und dort auch nur dort anwählbar**; in der
+Normalansicht erscheinen die Gebiets-Namen nur bei **sehr starkem
+Herauszoomen** (nur Namen, keine Grenzen). Farbe: Burgunderrot.
 
 **Namen & Zoom**: Überlappende Namen werden ausgeblendet, damit alles lesbar
 bleibt (wichtigste Straßen zuerst). Beim **Herauszoomen** verschwinden zuerst
 Namen kleinerer Straßen (Gasse, Seitenstraße) und später Flächen-/Stations-
-Namen; Hauptstraßen, National-/Bundesstraßen und Autobahnen bleiben.
+Namen; Hauptstraßen, National-/Bundesstraßen und Autobahnen bleiben. Die
+**Zoom-Anzeige unten rechts** zeigt den aktuellen Zoom-Faktor. Zu breiter
+Flächen-Text wird **verkleinert** (nicht gestaucht); die weiße Schrift-
+Grundierung in Flächen ist entfernt, der Buchstabeabstand auf Straßen erhöht.
 
 **Messen**: 2 Klicks = Distanz, ab 3 Klicks = **Flächeninhalt** (m²/km²);
 Doppelklick/Enter beendet die Messung.
