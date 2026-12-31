@@ -1,0 +1,768 @@
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  font-family: system-ui, sans-serif;
+  font-size: 14px;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+input,
+textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+#topbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: #263238;
+  color: #fff;
+  flex-wrap: wrap;
+}
+
+#topbar .app-title {
+  font-weight: 600;
+  margin-right: 4px;
+}
+
+#topbar .version {
+  color: #90a4ae;
+  font-size: 12px;
+  margin-right: 12px;
+}
+
+#topbar input,
+#topbar select,
+#topbar button {
+  font-size: 13px;
+}
+
+#project-name {
+  width: 160px;
+}
+
+.file-label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+}
+
+#main {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+.panel {
+  width: 250px;
+  overflow-y: auto;
+  background: #f5f5f5;
+  padding: 8px;
+  flex-shrink: 0;
+}
+
+#sidebar {
+  border-right: 1px solid #ddd;
+}
+
+#inspector {
+  border-left: 1px solid #ddd;
+}
+
+.panel section {
+  margin-bottom: 14px;
+}
+
+.panel h2 {
+  font-size: 12px;
+  text-transform: uppercase;
+  color: #666;
+  margin: 0 0 6px;
+}
+
+#history {
+  display: flex;
+  gap: 4px;
+  margin-bottom: 6px;
+}
+
+#history button {
+  flex: 1;
+}
+
+#tools {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+#tools .tool {
+  text-align: left;
+  padding: 6px 8px;
+}
+
+#tools .tool.active {
+  background: #1e88e5;
+  color: #fff;
+  border-color: #1e88e5;
+}
+
+#draw-options label,
+#properties label,
+#bg-opacity-row,
+#bg-size-row {
+  display: block;
+  margin-bottom: 6px;
+}
+
+#draw-options input[type='text'],
+#draw-options select,
+#properties input[type='text'],
+#properties select {
+  width: 100%;
+}
+
+#properties input[type='number'] {
+  width: 70px;
+}
+
+#bg-opacity-row input[type='range'],
+#bg-size-row input[type='range'] {
+  width: 100%;
+}
+
+.checkbox {
+  display: flex !important;
+  align-items: center;
+  gap: 6px;
+}
+
+.button-like {
+  display: inline-block;
+  padding: 4px 10px;
+  background: #e0e0e0;
+  border: 1px solid #bbb;
+  border-radius: 4px;
+  cursor: pointer;
+  margin-bottom: 6px;
+}
+
+.button-like:hover {
+  background: #d5d5d5;
+}
+
+.hint-text {
+  color: #777;
+  font-size: 12px;
+}
+
+#layer-list {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+}
+
+#layer-list li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 0;
+}
+
+#layer-list li.child {
+  padding-left: 18px;
+}
+
+.layer-toggle {
+  width: 16px;
+  padding: 0;
+  font-size: 10px;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.layer-toggle-spacer {
+  display: inline-block;
+  width: 16px;
+}
+
+input.layer-color {
+  width: 24px;
+  height: 20px;
+  padding: 0;
+  border: 1px solid #bbb;
+  background: none;
+  cursor: pointer;
+}
+
+#layer-list .layer-name {
+  cursor: text;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#layer-list .count {
+  color: #999;
+  font-size: 12px;
+  margin-left: auto;
+}
+
+#layer-list .layer-delete {
+  padding: 0 5px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+
+#properties-body .length,
+#properties-body .seg-title {
+  color: #444;
+  font-weight: 600;
+  margin: 8px 0 4px;
+}
+
+.segment-row {
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  padding: 6px;
+  margin-bottom: 6px;
+  background: #fff;
+}
+
+.segment-row label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 4px;
+  font-size: 12px;
+}
+
+#canvas-wrap {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  background: #fdfdfd;
+}
+
+#canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+}
+
+#canvas.panning {
+  cursor: grab;
+}
+
+#hint {
+  position: absolute;
+  left: 8px;
+  bottom: 8px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 12px;
+  color: #444;
+  max-width: 90%;
+  pointer-events: none;
+}
+
+.el {
+  cursor: pointer;
+}
+
+.line-alley {
+  stroke: #616161;
+  fill: none;
+}
+
+.line-street {
+  stroke: #616161;
+  fill: none;
+}
+
+.line-mainRoad {
+  stroke: #616161;
+  fill: none;
+}
+
+.line-highway {
+  stroke: #14477b;
+  fill: none;
+}
+
+.line-tram {
+  stroke: #8e44ad;
+  stroke-dasharray: 10 5;
+  fill: none;
+}
+
+.line-railway {
+  stroke: #000000;
+  fill: none;
+}
+
+.rail-overlay {
+  stroke: #ffffff;
+  fill: none;
+}
+
+.line-river {
+  stroke: #42a5f5;
+  fill: none;
+}
+
+.line-other {
+  stroke: #616161;
+  stroke-dasharray: 4 4;
+  fill: none;
+}
+
+.seg.tunnel {
+  opacity: 0.35;
+}
+
+.area-park {
+  fill: #c8e6c9;
+}
+
+.area-square {
+  fill: #616161;
+  fill-opacity: 0.35;
+}
+
+.area-water {
+  fill: #bbdefb;
+}
+
+.area-other {
+  fill: #eeeeee;
+}
+
+.area-region {
+  fill: rgba(128, 0, 32, 0.08);
+  stroke: #800020;
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+.node-marker {
+  fill: #fff;
+  stroke: #d32f2f;
+  stroke-width: 2;
+}
+
+.node-noconn {
+  fill: none;
+  stroke: #d32f2f;
+  stroke-width: 2;
+  stroke-dasharray: 2 2;
+}
+
+.node-roundabout {
+  fill: #fff;
+  stroke: #37474f;
+  stroke-width: 2.5;
+}
+
+.node-roundabout-core {
+  fill: #37474f;
+}
+
+.el.selected {
+  stroke: #1e88e5;
+}
+
+.el-label {
+  fill: #555;
+  font-family: system-ui, sans-serif;
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 3px;
+  pointer-events: none;
+}
+
+.area-label {
+  fill: #37474f;
+  stroke: none;
+}
+
+.shield-bg {
+  fill: #14477b;
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+
+.shield-text {
+  fill: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  font-family: system-ui, sans-serif;
+  pointer-events: none;
+}
+
+.grid-dot {
+  fill: #c5c5c5;
+}
+
+.vertex {
+  fill: #fff;
+  stroke: #1e88e5;
+  stroke-width: 1.5;
+  cursor: move;
+}
+
+.vertex.active {
+  fill: #1e88e5;
+}
+
+.draft {
+  stroke: #1e88e5;
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+  fill: rgba(30, 136, 229, 0.08);
+  vector-effect: non-scaling-stroke;
+}
+
+.draft-point {
+  fill: #1e88e5;
+}
+
+.measure-line {
+  stroke: #e53935;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.measure-point {
+  fill: #e53935;
+}
+
+.calibrate-point {
+  fill: #43a047;
+}
+
+#scale-bar {
+  margin-top: 8px;
+  display: none;
+}
+
+#scale-bar.visible {
+  display: block;
+}
+
+#scale-bar-line {
+  height: 6px;
+  border: 1px solid #444;
+  border-top: none;
+}
+
+#scale-bar-label {
+  font-size: 12px;
+  color: #444;
+}
+
+#print-area {
+  display: none;
+}
+
+.line-nationalRoad,
+.line-federalRoad {
+  stroke: #f9a825;
+  fill: none;
+}
+
+.line-ubahn {
+  stroke: #6d4c41;
+  fill: none;
+}
+
+.line-bus {
+  stroke: #1565c0;
+  stroke-dasharray: 8 4;
+  fill: none;
+}
+
+.area-forest {
+  fill: #2e7d32;
+}
+
+.area-publicBuilding {
+  fill: #fb8c00;
+}
+
+.node-roundabout-ring {
+  fill: none;
+}
+
+.station-bahnhof {
+  fill: #37474f;
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+
+.station-halt {
+  fill: #fff;
+  stroke: #37474f;
+  stroke-width: 2;
+}
+
+.station-ubahn {
+  fill: #1565c0;
+  stroke: #fff;
+  stroke-width: 1.5;
+}
+
+.station-ubahn-text {
+  fill: #fff;
+  font-size: 8px;
+  font-weight: 700;
+  font-family: system-ui, sans-serif;
+  pointer-events: none;
+}
+
+.junction-auto {
+  fill: #90a4ae;
+  stroke: #fff;
+  stroke-width: 1;
+  cursor: pointer;
+}
+
+.measure-area {
+  fill: rgba(229, 57, 53, 0.15);
+  stroke: #e53935;
+  stroke-width: 2;
+  vector-effect: non-scaling-stroke;
+}
+
+.info-block {
+  border-radius: 3px;
+}
+
+.layer-group-header {
+  font-weight: 600;
+  color: #666;
+  font-size: 12px;
+  padding: 6px 0 2px;
+}
+
+.layer-icon {
+  font-size: 14px;
+}
+
+.layer-move {
+  width: 18px;
+  padding: 0;
+  font-size: 9px;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+.layer-lock {
+  font-size: 11px;
+}
+
+.segment-batch {
+  border: 1px dashed #bbb;
+  border-radius: 4px;
+  padding: 6px;
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.segment-batch label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+
+#modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+#modal-backdrop[hidden] {
+  display: none;
+}
+
+#layer-modal {
+  background: #fff;
+  padding: 16px;
+  border-radius: 6px;
+  width: 300px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#layer-modal h3 {
+  margin: 0;
+}
+
+#layer-modal label {
+  display: block;
+  font-size: 13px;
+}
+
+#layer-modal input[type='text'],
+#layer-modal select {
+  width: 100%;
+}
+
+.modal-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+}
+
+@media print {
+  #topbar,
+  #main,
+  #hint {
+    display: none !important;
+  }
+
+  #print-area {
+    display: block;
+  }
+
+  #print-area svg {
+    width: 100%;
+    height: auto;
+  }
+}
+
+.station-label {
+  fill: #37474f;
+  font-size: 10px;
+  font-family: system-ui, sans-serif;
+  paint-order: stroke;
+  stroke: #fff;
+  stroke-width: 3px;
+  pointer-events: none;
+}
+
+.area-icon {
+  font-size: 16px;
+  pointer-events: none;
+}
+
+.segment-row.selected {
+  border-color: #1e88e5;
+  background: #e3f2fd;
+}
+
+#node-list {
+  list-style: none;
+  margin: 0 0 6px;
+  padding: 0;
+}
+
+#node-list li {
+  margin-bottom: 4px;
+}
+
+.node-list-item {
+  width: 100%;
+  text-align: left;
+  padding: 4px 6px;
+}
+
+.node-list-item.active {
+  background: #1e88e5;
+  color: #fff;
+  border-color: #1e88e5;
+}
+
+#settings-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+}
+
+#settings-backdrop[hidden] {
+  display: none;
+}
+
+#settings-modal {
+  background: #fff;
+  padding: 16px;
+  border-radius: 6px;
+  width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+#settings-modal h3 {
+  margin: 0;
+}
+
+#settings-modal label {
+  display: block;
+  font-size: 13px;
+}
+
+#settings-modal input[type='number'],
+#settings-modal select {
+  width: 100%;
+}
+
+#zoom-indicator {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-size: 12px;
+  color: #444;
+  pointer-events: none;
+}
+
+body.region-mode #sidebar,
+body.region-mode #inspector {
+  background: #fbeef1;
+}
+
+body.region-mode .panel h2 {
+  color: #800020;
+}
+
+body.region-mode #region-panel {
+  border: 1px solid #800020;
+  border-radius: 4px;
+  padding: 6px;
+}

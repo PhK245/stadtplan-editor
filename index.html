@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stadtplan-Editor</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header id="topbar">
+    <span class="app-title">Stadtplan-Editor</span>
+    <span id="app-version" class="version"></span>
+    <label for="project-select">Projekt:</label>
+    <select id="project-select"></select>
+    <input id="project-name" type="text" title="Projektname umbenennen">
+    <button id="project-new" type="button">Neu</button>
+    <button id="project-delete" type="button">Löschen</button>
+    <button id="project-export" type="button" title="Projekt als JSON-Datei speichern">Export</button>
+    <label class="file-label" title="Projekt aus JSON-Datei laden">Import
+      <input id="project-import" type="file" accept=".json,application/json">
+    </label>
+    <button id="export-svg" type="button" title="Karte als SVG-Bild exportieren">SVG</button>
+    <button id="export-png" type="button" title="Karte als PNG-Bild exportieren">PNG</button>
+    <button id="export-pdf" type="button" title="Als PDF exportieren (Druckdialog: „Als PDF speichern")">PDF</button>
+    <button id="open-settings" type="button" title="Designeinstellungen">⚙ Einstellungen</button>
+  </header>
+
+  <div id="main">
+    <aside id="sidebar" class="panel">
+      <section>
+        <h2>Werkzeuge</h2>
+        <div id="history">
+          <button id="undo" type="button" title="Strg+Z">↶ Rückgängig</button>
+          <button id="redo" type="button" title="Strg+Y">↷ Wiederholen</button>
+        </div>
+        <div id="tools">
+          <button type="button" data-tool="select" class="tool active" title="Taste V">Auswählen</button>
+          <button type="button" data-tool="line" class="tool" title="Taste L">Linie</button>
+          <button type="button" data-tool="area" class="tool" title="Taste A">Fläche</button>
+          <button type="button" data-tool="region" class="tool" title="Taste G">Verwaltung</button>
+          <button type="button" data-tool="node" class="tool" title="Taste N">Knoten</button>
+          <button type="button" data-tool="station" class="tool" title="Taste B">Bahnhof</button>
+          <button type="button" data-tool="measure" class="tool" title="Taste M">Messen</button>
+          <button type="button" data-tool="pan" class="tool" title="Taste H, Leertaste oder rechte Maustaste">Verschieben</button>
+        </div>
+      </section>
+
+      <section id="region-panel" style="display:none">
+        <h2>Verwaltung</h2>
+        <button id="region-add" type="button">＋ Neues Gebiet</button>
+        <p class="hint-text">Alle Verwaltungsgebiete sind sichtbar.
+          Über „Neues Gebiet" eine neue Grenze zeichnen.</p>
+      </section>
+
+      <section id="draw-options">
+        <h2>Zeichnen</h2>
+        <label>Name
+          <input id="draw-name" type="text" placeholder="Straßenname">
+        </label>
+        <label id="line-variant-row">Linientyp
+          <select id="draw-line-variant"></select>
+        </label>
+        <label id="area-variant-row">Flächentyp
+          <select id="draw-area-variant"></select>
+        </label>
+        <label class="checkbox">
+          <input id="snap45" type="checkbox" checked> 45°-Raster
+        </label>
+        <p class="hint-text">Doppelklick oder Enter beendet Linie/Fläche; eine Fläche
+          schließt auch per Klick auf den Startpunkt. Die Ebene wird automatisch
+          nach Typ zugeordnet.</p>
+      </section>
+
+      <section>
+        <h2>Ansicht</h2>
+        <label class="checkbox"><input id="show-grid" type="checkbox"> Punkteraster</label>
+        <label class="checkbox"><input id="show-labels" type="checkbox" checked> Namen anzeigen</label>
+        <label class="checkbox"><input id="show-station-names" type="checkbox" checked> Stationsnamen</label>
+        <label class="checkbox"><input id="show-stations" type="checkbox" checked> Bahnhöfe/Haltepunkte</label>
+        <label class="checkbox"><input id="show-ubahn-stations" type="checkbox" checked> U-Bahnhöfe</label>
+      </section>
+
+      <section>
+        <h2>Ebenen</h2>
+        <ul id="layer-list"></ul>
+        <button id="layer-add" type="button">Ebene hinzufügen …</button>
+        <p class="hint-text">Doppelklick auf Namen: bearbeiten (auch Unterebenen,
+          Symbol, Farbe). ▲▼ sortiert. 🔒 = feste Ebene.</p>
+      </section>
+
+      <section>
+        <h2>Knoten</h2>
+        <button id="node-add" type="button">⭘ Kreisverkehr hinzufügen</button>
+        <ul id="node-list"></ul>
+        <p class="hint-text">Kreuzungen sind unsichtbar und nur hier wählbar;
+          Kreisverkehre erscheinen als farbiger Ring.</p>
+      </section>
+
+      <section>
+        <h2>Maßstab</h2>
+        <p id="scale-status"></p>
+        <button id="scale-calibrate" type="button">Maßstab kalibrieren …</button>
+        <div id="scale-bar">
+          <div id="scale-bar-line"></div>
+          <span id="scale-bar-label"></span>
+        </div>
+      </section>
+
+      <section>
+        <h2>Hintergrund</h2>
+        <label class="button-like">Bild laden<input id="bg-import" type="file" accept="image/*" hidden></label>
+        <label id="bg-opacity-row">Deckkraft
+          <input id="bg-opacity" type="range" min="0" max="100" value="50">
+        </label>
+        <label id="bg-size-row">Größe
+          <input id="bg-size" type="range" min="10" max="200" value="100">
+        </label>
+        <button id="bg-remove" type="button">Bild entfernen</button>
+        <p class="hint-text">z. B. Scan einer Vorlage zum Nachzeichnen.</p>
+      </section>
+    </aside>
+
+    <div id="canvas-wrap">
+      <svg id="canvas" xmlns="http://www.w3.org/2000/svg">
+        <g id="viewport">
+          <g id="background"></g>
+          <g id="grid"></g>
+          <g id="elements"></g>
+          <g id="overlay"></g>
+        </g>
+      </svg>
+      <div id="hint"></div>
+      <div id="zoom-indicator"></div>
+    </div>
+
+    <aside id="inspector" class="panel">
+      <section id="properties">
+        <h2>Attribute</h2>
+        <div id="properties-body"><p class="hint-text">Nichts ausgewählt.</p></div>
+      </section>
+    </aside>
+  </div>
+
+  <div id="print-area"></div>
+
+  <div id="modal-backdrop" hidden>
+    <div id="layer-modal" role="dialog" aria-modal="true">
+      <h3 id="layer-modal-title">Ebene</h3>
+      <label>Name <input id="lm-name" type="text"></label>
+      <label>Obere Ebene <select id="lm-parent"></select></label>
+      <label>Farbe <input id="lm-color" type="color"></label>
+      <label>Symbol <input id="lm-icon" type="text" maxlength="4"></label>
+      <div class="modal-actions">
+        <button id="lm-ok" type="button">OK</button>
+        <button id="lm-cancel" type="button">Abbrechen</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="settings-backdrop" hidden>
+    <div id="settings-modal" role="dialog" aria-modal="true">
+      <h3>Einstellungen</h3>
+      <label>Schriftgröße Linien-Namen (px) <input id="st-label-size" type="number" min="6" max="24"></label>
+      <label>Schriftgröße Flächen-Namen (px) <input id="st-area-label-size" type="number" min="6" max="24"></label>
+      <label>Standard-Linientyp <select id="st-line-variant"></select></label>
+      <label>Standard-FlächenTyp <select id="st-area-variant"></select></label>
+      <label>Standard-Spuren <input id="st-lanes" type="number" min="1" max="12"></label>
+      <label>Standard-Gleise <input id="st-tracks" type="number" min="1" max="12"></label>
+      <label class="checkbox"><input id="st-show-labels" type="checkbox"> Namen standardmäßig anzeigen</label>
+      <div class="modal-actions">
+        <button id="st-ok" type="button">OK</button>
+        <button id="st-cancel" type="button">Abbrechen</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/geometry.js"></script>
+  <script src="js/storage.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
